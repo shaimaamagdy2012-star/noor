@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نور — رفيقك الإسلامي</title>
+<meta name="description" content="تطبيق إسلامي أوفلاين: المصحف الشريف كاملًا، مواقيت الصلاة والأذان، الأذكار، بوصلة القبلة، والمسبحة الإلكترونية.">
+<meta name="theme-color" content="#08281f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="نور">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<noscript>
+  <div style="padding:24px;text-align:center;font-family:sans-serif;color:#f7f2e4;background:#08281f">
+    يحتاج تطبيق نور إلى تفعيل JavaScript لعرض المصحف ومواقيت الصلاة والقبلة والمسبحة.
+  </div>
+</noscript>
+
+<div class="app" id="app">
+
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" role="img" aria-label="الكعبة">
+          <rect x="9" y="7.5" width="22" height="27" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M9 13.5h22" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M9 16.8h22" fill="none" stroke="currentColor" stroke-width="1" opacity=".55"/>
+          <path d="M14.5 22.5h5v12h-5z" fill="currentColor" stroke="none"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <h1>نور</h1>
+        <p>رفيقك إلى كتاب الله</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="net-pill" id="net-pill" hidden>بدون اتصال</span>
+      <button class="icon-btn" id="btn-install" aria-label="تثبيت التطبيق" title="تثبيت التطبيق" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="m7.5 10 4.5 4.5L16.5 10"/><path d="M4 17.5V20h16v-2.5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="main" id="main">
+
+    <!-- ================= الرئيسية ================= -->
+    <section class="view active" id="view-home">
+
+      <div class="hero card">
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="ornament-line" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+        <p class="basmala">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+        <h2>أهلًا بك في <span class="gold-text">نور</span></h2>
+        <p class="hero-sub" id="hijri-date">…</p>
+        <p class="hero-greg" id="greg-date"></p>
+      </div>
+
+      <button class="feature-card card prayer-feature" data-goto="prayer" id="home-prayer-card">
+        <div class="feature-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="18"/><path d="M24 13v11l7 4"/><path d="M6 24h3M39 24h3"/></svg>
+        </div>
+        <div class="feature-body">
+          <span class="eyebrow" id="home-prayer-city">مواقيت الصلاة</span>
+          <h3 id="home-prayer-name">جارٍ حساب المواقيت…</h3>
+          <p id="home-prayer-count">اختر مدينتك لعرض المواقيت بدقة</p>
+        </div>
+        <span class="feature-cta">المواقيت <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></span>
+      </button>
+
+      <button class="feature-card card" data-goto="quran" id="home-quran-card">
+        <div class="feature-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M24 14C20.5 10.8 15.6 9.2 8 9v27c7.6.2 12.5 1.8 16 5 3.5-3.2 8.4-4.8 16-5V9c-7.6-.2-12.5 1.4-16 5Z"/><path d="M24 14v27"/><path d="M13 17.5c2.8.3 5 .9 6.8 1.9M13 23c2.8.3 5 .9 6.8 1.9M35 17.5c-2.8.3-5 .9-6.8 1.9M35 23c-2.8.3-5 .9-6.8 1.9"/></svg>
+        </div>
+        <div class="feature-body">
+          <h3>المصحف الشريف</h3>
+          <p id="home-quran-sub">١١٤ سورة كاملة — تعمل بدون إنترنت</p>
+        </div>
+        <span class="feature-cta">افتح <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></span>
+      </button>
+
+      <div class="quick-grid">
+        <button class="quick-card card" data-goto="qibla">
+          <div class="quick-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="2.5" fill="currentColor" stroke="none"/><path d="m31 17-2.6 8.4L20 28l2.6-8.4L31 17Z"/><path d="M24 3v4M24 41v4M3 24h4M41 24h4"/></svg>
+          </div>
+          <h3>القبلة</h3>
+          <p id="home-qibla-sub">حدِّد اتجاه الكعبة</p>
+        </button>
+        <button class="quick-card card" data-goto="tasbih">
+          <div class="quick-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="30" r="3.6"/><circle cx="17.5" cy="35" r="3.6"/><circle cx="26" cy="36" r="3.6"/><circle cx="34" cy="32" r="3.6"/><circle cx="39" cy="24" r="3.6"/><path d="M10 26c.7-9 6.5-14.5 14-15"/><path d="m29 6 5 5-6 4"/></svg>
+          </div>
+          <h3>المسبحة</h3>
+          <p id="home-tasbih-sub">ابدأ ذكرك الآن</p>
+        </button>
+      </div>
+
+      <button class="feature-card card" data-goto="adhkar" id="home-adhkar-card">
+        <div class="feature-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="19" r="6.2"/>
+            <path d="M18 5.5v3M18 29.5v3M4.5 19h3M28.5 19h3M8.5 9.5l2.1 2.1M25.4 26.4l2.1 2.1M27.5 9.5l-2.1 2.1M10.6 26.4l-2.1 2.1"/>
+            <path d="M38 31.5a7.2 7.2 0 0 1-9.2-9.2 8.8 8.8 0 1 0 9.2 9.2Z"/>
+          </svg>
+        </div>
+        <div class="feature-body">
+          <h3>الأذكار اليومية</h3>
+          <p id="home-adhkar-sub">الصباح والمساء والنوم وبعد الصلاة</p>
+        </div>
+        <span class="feature-cta">افتح <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></span>
+      </button>
+
+      <div class="verse-card card" id="verse-card">
+        <div class="verse-head">
+          <span class="eyebrow">آية اليوم</span>
+          <span class="verse-mark" aria-hidden="true">۞</span>
+        </div>
+        <blockquote class="verse-text" id="verse-text">…</blockquote>
+        <div class="verse-foot">
+          <cite id="verse-ref">…</cite>
+          <div class="verse-actions">
+            <button class="btn ghost small" id="verse-share">شارك</button>
+            <button class="btn ghost small" id="verse-open">اقرأها في المصحف</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card card">
+          <span class="stat-label">إجمالي تسبيحاتك</span>
+          <b class="stat-value" id="home-total-tasbih">٠</b>
+        </div>
+        <div class="stat-card card">
+          <span class="stat-label">علاماتك في المصحف</span>
+          <b class="stat-value" id="home-bookmarks-count">٠</b>
+        </div>
+      </div>
+
+      <footer class="home-footer">
+        <div class="ornament-line" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+        <p>صُنع ليكون رفيقك في كل وقت</p>
+        <button class="link-btn" id="daily-toggle" aria-pressed="true">الرسائل القرآنية اليومية: مفعّلة</button>
+        <p class="tiny">نص المصحف العثماني: مشروع تنزيل — tanzil.net</p>
+      </footer>
+    </section>
+
+    <!-- ================= المصحف ================= -->
+    <section class="view" id="view-quran">
+      <div class="view-head">
+        <div>
+          <h2>المصحف الشريف</h2>
+          <p>كلام الله تعالى — كامل ويعمل بدون إنترنت</p>
+        </div>
+        <span class="head-badge" id="quran-count">١١٤ سورة</span>
+      </div>
+
+      <div class="continue-card card" id="last-read-card" hidden>
+        <div class="continue-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 4.8 7.3 4 3.5 4v14c3.8 0 6.5.8 8.5 2.5 2-1.7 4.7-2.5 8.5-2.5V4c-3.8 0-6.5.8-8.5 2.5Z"/><path d="M12 6.5V20.5"/></svg>
+        </div>
+        <div class="continue-body">
+          <span class="eyebrow">متابعة القراءة</span>
+          <b id="last-read-title">…</b>
+        </div>
+        <button class="btn gold small" id="last-read-open">متابعة</button>
+      </div>
+
+      <div class="bookmarks-wrap" id="bookmarks-wrap" hidden>
+        <span class="eyebrow">علاماتك</span>
+        <div class="bookmarks-strip" id="bookmarks-strip"></div>
+      </div>
+
+      <div class="searchbar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input type="search" id="surah-search" placeholder="ابحث باسم السورة أو رقمها…" autocomplete="off" inputmode="search">
+        <button class="clear-btn" id="search-clear" aria-label="مسح البحث" hidden>×</button>
+      </div>
+
+      <div class="chips" id="surah-filters" role="tablist" aria-label="تصفية السور">
+        <button class="chip active" data-filter="all" role="tab" aria-selected="true">الكل</button>
+        <button class="chip" data-filter="مكية" role="tab" aria-selected="false">مكية</button>
+        <button class="chip" data-filter="مدنية" role="tab" aria-selected="false">مدنية</button>
+      </div>
+
+      <div class="surah-list" id="surah-list">
+        <div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div>
+        <div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div>
+      </div>
+
+      <p class="quran-verify tiny" id="quran-verify">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+        تم التحقق من النص العثماني: ١١٤ سورة · ٦٢٣٦ آية
+      </p>
+    </section>
+
+    <!-- ================= مواقيت الصلاة ================= -->
+    <section class="view" id="view-prayer">
+      <div class="view-head">
+        <div>
+          <h2>مواقيت الصلاة</h2>
+          <p id="prayer-date">…</p>
+        </div>
+        <span class="head-badge" id="prayer-city-badge">…</span>
+      </div>
+
+      <div class="prayer-hero card">
+        <div class="prayer-hero-top">
+          <span class="eyebrow">الصلاة القادمة</span>
+          <span class="prayer-live"><i aria-hidden="true"></i> حساب فلكي</span>
+        </div>
+        <div class="prayer-hero-main">
+          <div class="prayer-hero-name">
+            <h3 id="next-prayer-name">…</h3>
+            <p id="next-prayer-time">…</p>
+          </div>
+          <div class="prayer-countdown">
+            <span>متبقٍ</span>
+            <b id="next-prayer-countdown">…</b>
+          </div>
+        </div>
+        <div class="prayer-progress" aria-hidden="true"><span id="prayer-progress-fill"></span></div>
+        <p class="prayer-current tiny" id="prayer-current">…</p>
+      </div>
+
+      <div class="prayer-list card" id="prayer-list" aria-live="polite">
+        <div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div>
+      </div>
+
+      <div class="prayer-tools">
+        <button class="btn ghost small" id="prayer-locate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.1 7-11a7 7 0 1 0-14 0c0 5.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+          تحديد موقعي
+        </button>
+        <button class="btn ghost small" id="prayer-now">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+          تحديث المواقيت
+        </button>
+      </div>
+
+      <details class="prayer-settings card" id="prayer-settings">
+        <summary>
+          <div>
+            <h3>المدينة وطريقة الحساب</h3>
+            <p id="prayer-settings-summary">…</p>
+          </div>
+          <span class="chev" aria-hidden="true">▾</span>
+        </summary>
+        <div class="prayer-fields">
+          <label class="field">
+            <span>الدولة</span>
+            <select id="prayer-country"></select>
+          </label>
+          <label class="field">
+            <span>المحافظة / المدينة</span>
+            <select id="prayer-city"></select>
+          </label>
+          <label class="field">
+            <span>طريقة حساب المواقيت</span>
+            <select id="prayer-method"></select>
+          </label>
+          <label class="field">
+            <span>مذهب صلاة العصر</span>
+            <select id="prayer-asr">
+              <option value="shafi">الجمهور (الشافعي / المالكي / الحنبلي)</option>
+              <option value="hanafi">الحنفي</option>
+            </select>
+          </label>
+          <p class="tiny">تُحسب المواقيت فلكيًا حسب إحداثيات المدينة ومنطقتها الزمنية، وقد تختلف بدقائق عن تقويم مسجدك المحلي.</p>
+        </div>
+      </details>
+
+      <div class="adhan-card card">
+        <div class="setting-row">
+          <div class="setting-text">
+            <h3>الأذان عند دخول الوقت</h3>
+            <p>تشغيل الأذان عند دخول وقت الصلاة ما دام التطبيق مفتوحًا أو يعمل في الخلفية حسب النظام.</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="adhan-enabled" aria-label="تفعيل الأذان">
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="adhan-options" id="adhan-options" hidden>
+          <label class="field">
+            <span>صوت المؤذن</span>
+            <select id="adhan-muezzin">
+              <option value="makkah">أذان الحرم المكي</option>
+              <option value="madinah">أذان الحرم المدني</option>
+            </select>
+          </label>
+          <div class="adhan-buttons">
+            <button class="btn gold small" id="adhan-preview">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              تجربة الأذان
+            </button>
+            <button class="btn ghost small" id="adhan-stop" hidden>
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h10v14H7z"/></svg>
+              إيقاف
+            </button>
+          </div>
+          <div class="setting-row notify-row">
+            <div class="setting-text">
+              <h3>تنبيه الصلاة</h3>
+              <p>إشعار على الهاتف عند دخول وقت الصلاة — يحتاج السماح بالإشعارات.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="adhan-notify" aria-label="تفعيل تنبيه الصلاة">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <p class="tiny" id="adhan-note">الأذان محفوظ داخل التطبيق ويعمل بدون إنترنت. على الآيفون قد يمنع النظام التشغيل التلقائي للصوت دون لمس؛ يظل التنبيه ظاهرًا ويمكنك تشغيل الأذان بضغطة.</p>
+        </div>
+      </div>
+
+      <p class="tiny prayer-foot">المواقيت تقريبية لدقة دقيقة أو دقيقتين. تحرَّ مواقيت مسجدك عند الاختلاف، ولا يؤذّن للشروق.</p>
+    </section>
+
+    <!-- ================= الأذكار ================= -->
+    <section class="view" id="view-adhkar">
+      <div class="view-head">
+        <div>
+          <h2>الأذكار</h2>
+          <p>حصنك اليومي من الكتاب والسنة</p>
+        </div>
+        <span class="head-badge" id="adhkar-progress">…</span>
+      </div>
+
+      <div class="adhkar-switch" role="tablist" aria-label="وقت الأذكار">
+        <button class="seg active" data-period="morning" role="tab" aria-selected="true">الصباح</button>
+        <button class="seg" data-period="evening" role="tab" aria-selected="false">المساء</button>
+        <button class="seg" data-period="waking" role="tab" aria-selected="false">الاستيقاظ</button>
+        <button class="seg" data-period="sleep" role="tab" aria-selected="false">النوم</button>
+        <button class="seg" data-period="afterPrayer" role="tab" aria-selected="false">بعد الصلاة</button>
+      </div>
+
+      <p class="adhkar-intro tiny" id="adhkar-note">…</p>
+
+      <div class="adhkar-list" id="adhkar-list" aria-live="polite">
+        <div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div>
+      </div>
+
+      <div class="adhkar-footer">
+        <button class="btn ghost small" id="adhkar-reset">إعادة عدّ اليوم</button>
+        <p class="tiny">المصدر: حصن المسلم — سعيد بن علي بن وهف القحطاني.</p>
+      </div>
+    </section>
+
+    <!-- ================= القبلة ================= -->
+    <section class="view" id="view-qibla">
+      <div class="view-head">
+        <div>
+          <h2>اتجاه القبلة</h2>
+          <p>وجّه قلبك قبل أن توجّه هاتفك</p>
+        </div>
+      </div>
+
+      <div class="qibla-card card">
+        <div class="compass" id="compass">
+          <div class="compass-rose" id="compass-rose">
+            <svg class="rose-svg" viewBox="0 0 200 200" aria-hidden="true">
+              <circle cx="100" cy="100" r="97" fill="none" stroke="rgba(212,175,55,.18)" stroke-width="1"/>
+              <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(212,175,55,.35)" stroke-width="1.2"/>
+              <g id="rose-ticks"></g>
+              <text x="100" y="13" text-anchor="middle" class="rose-cardinal">شمال</text>
+              <text x="188" y="103.5" text-anchor="end" class="rose-cardinal">شرق</text>
+              <text x="100" y="193" text-anchor="middle" class="rose-cardinal">جنوب</text>
+              <text x="12" y="103.5" text-anchor="start" class="rose-cardinal">غرب</text>
+            </svg>
+            <div class="qibla-arm" id="qibla-arm">
+              <div class="kaaba-pin">
+                <div class="pin-rot" id="kaaba-pin">
+                  <svg viewBox="0 0 64 64" aria-hidden="true">
+                    <rect x="13" y="17" width="38" height="35" rx="2.5" fill="#15130f" stroke="#e2c56d" stroke-width="1.6"/>
+                    <rect x="13" y="26" width="38" height="5.5" fill="#d4af37"/>
+                    <rect x="29.5" y="41" width="5" height="9" rx=".8" fill="#d4af37"/>
+                  </svg>
+                  <span>القبلة</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <span class="compass-notch" aria-hidden="true"></span>
+          <div class="compass-center" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><path d="M20 4 24 15 35 11 31 22 39 27 28 31 32 39 20 33 9 39 13 31 1 27 9 22 5 11 16 15Z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+          </div>
+        </div>
+
+        <div class="qibla-status" id="qibla-status">
+          <b>بوصلة القبلة</b>
+          <p>اضغط الزر لتحديد موقعك وتشغيل البوصلة.</p>
+        </div>
+
+        <div class="qibla-readout">
+          <div><span>زاوية القبلة</span><b id="qibla-bearing">—</b></div>
+          <div><span>المسافة إلى مكة</span><b id="qibla-distance">—</b></div>
+        </div>
+
+        <button class="btn primary wide" id="qibla-start">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.1 7-11a7 7 0 1 0-14 0c0 5.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+          تحديد موقعي وتشغيل البوصلة
+        </button>
+
+        <p class="hint" id="qibla-hint">البوصلة تحتاج السماح بالوصول للموقع وحساس الحركة. على الآيفون استخدم Safari.</p>
+
+        <details class="city-picker" id="city-picker">
+          <summary>اختيار مدينة يدويًا</summary>
+          <div class="city-inner">
+            <select id="city-select" aria-label="اختر مدينتك">
+              <option value="">— اختر مدينتك —</option>
+            </select>
+            <p class="tiny">لو رفضت إذن الموقع، اختَر مدينتك لحساب اتجاه القبلة.</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="info-card card">
+        <h3>نصيحة</h3>
+        <p>ابعد الهاتف عن أي معدن أو مغناطيس، وحرّكه على شكل رقم ٨ إذا لاحظت أن الاتجاه غير ثابت. دقة البوصلة تختلف من هاتف لآخر، والاتجاه التقريبي كافٍ للصلاة مع تحرّي الدقة.</p>
+      </div>
+    </section>
+
+    <!-- ================= التسبيح ================= -->
+    <section class="view" id="view-tasbih">
+      <div class="view-head row">
+        <div>
+          <h2>المسبحة</h2>
+          <p>اذكر الله… تطمئن القلوب</p>
+        </div>
+        <button class="btn gold small" id="tasbih-add">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          ذكر جديد
+        </button>
+      </div>
+
+      <div class="tasbih-total">
+        <span>إجمالي تسبيحاتك</span>
+        <b id="tasbih-total">٠</b>
+      </div>
+
+      <div class="dhikr-chips" id="dhikr-chips" aria-label="قائمة الأذكار"></div>
+
+      <div class="tasbih-stage card" id="tasbih-stage">
+        <p class="dhikr-note" id="dhikr-note"></p>
+        <h3 class="dhikr-title" id="dhikr-title">…</h3>
+
+        <button class="counter" id="counter" aria-label="سبّح">
+          <svg class="ring" viewBox="0 0 260 260" aria-hidden="true">
+            <defs>
+              <linearGradient id="ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f3e2a6"/>
+                <stop offset="55%" stop-color="#d4af37"/>
+                <stop offset="100%" stop-color="#a8852a"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="130" cy="130" r="118"/>
+            <circle class="ring-fill" cx="130" cy="130" r="118" id="ring-fill"/>
+          </svg>
+          <span class="counter-inner">
+            <span class="counter-num" id="counter-num">٠</span>
+            <span class="counter-target" id="counter-target">من ٣٣</span>
+          </span>
+        </button>
+
+        <div class="tasbih-actions">
+          <button class="btn ghost small" id="tasbih-undo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 1 1 0 14H8"/></svg>
+            تراجع
+          </button>
+          <button class="btn ghost small" id="tasbih-reset">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+            إعادة
+          </button>
+          <button class="btn ghost small" id="tasbih-edit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>
+            تعديل
+          </button>
+        </div>
+
+        <p class="hint">اضغط على الدائرة للتسبيح — التقدّم يُحفظ تلقائيًا.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= شريط التنقل ================= -->
+  <nav class="tabbar" id="tabbar" aria-label="التنقل الرئيسي">
+    <button class="tab active" data-view="home" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+      <span>الرئيسية</span>
+    </button>
+    <button class="tab" data-view="quran">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 4.8 7.3 4 3.5 4v14c3.8 0 6.5.8 8.5 2.5 2-1.7 4.7-2.5 8.5-2.5V4c-3.8 0-6.5.8-8.5 2.5Z"/><path d="M12 6.5V20.5"/></svg>
+      <span>المصحف</span>
+    </button>
+    <button class="tab" data-view="prayer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/><path d="M12 2.5V4M21.5 12H20M12 20v1.5M4 12H2.5"/></svg>
+      <span>المواقيت</span>
+    </button>
+    <button class="tab" data-view="adhkar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="3.4"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"/><path d="M20.5 17.5a4.6 4.6 0 0 1-5.9-5.9 5.7 5.7 0 1 0 5.9 5.9Z"/></svg>
+      <span>الأذكار</span>
+    </button>
+    <button class="tab" data-view="qibla">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m15.6 8.4-1.9 5.3-5.3 1.9 1.9-5.3 5.3-1.9Z"/></svg>
+      <span>القبلة</span>
+    </button>
+    <button class="tab" data-view="tasbih">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="15.5" r="1.9"/><circle cx="9" cy="18.2" r="1.9"/><circle cx="14" cy="18.6" r="1.9"/><circle cx="18.5" cy="15.8" r="1.9"/><path d="M5.5 13.4c.4-3.9 3-6.4 6.2-7"/><path d="m16.4 9.2 2.1-4.4"/></svg>
+      <span>التسبيح</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ================= قارئ المصحف ================= -->
+<div class="reader" id="reader" role="dialog" aria-modal="true" aria-label="قارئ المصحف" aria-hidden="true">
+  <header class="reader-bar">
+    <button class="icon-btn" id="reader-back" aria-label="رجوع">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
+    <div class="reader-title">
+      <h2 id="reader-name">…</h2>
+      <p id="reader-meta"></p>
+    </div>
+    <div class="reader-actions">
+      <button class="icon-btn" id="reader-bookmark" aria-label="إضافة علامة" title="علامة">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4-6 4v-17Z"/></svg>
+      </button>
+      <button class="icon-btn" id="reader-font" aria-label="حجم الخط" title="حجم الخط">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 10.5 5h2L19 19"/><path d="M6.5 14h10"/></svg>
+      </button>
+      <button class="icon-btn" id="reader-theme" aria-label="الوضع الليلي" title="الوضع الليلي">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="reader-tools" id="reader-tools" hidden>
+    <span>حجم الخط</span>
+    <button class="btn ghost small" id="font-minus">أ−</button>
+    <b id="font-value">٣٠</b>
+    <button class="btn ghost small" id="font-plus">أ+</button>
+    <span class="tools-sep"></span>
+    <button class="btn ghost small" id="reader-bookmark-2">علامة الموضع</button>
+  </div>
+
+  <div class="reader-scroll" id="reader-scroll">
+    <div class="reader-paper">
+      <div class="surah-heading">
+        <div class="ornament-line" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+        <h2 id="reader-heading"></h2>
+        <p class="reader-basmala" id="reader-basmala">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+      </div>
+      <div class="ayahs" id="ayahs"></div>
+      <div class="surah-nav">
+        <button class="btn ghost small" id="prev-surah">السورة السابقة</button>
+        <button class="btn ghost small" id="next-surah">السورة التالية</button>
+      </div>
+      <div class="reader-end">
+        <div class="ornament-line" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+        <p>صَدَقَ اللهُ العَظِيم</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="player" id="player" hidden>
+    <div class="player-info">
+      <span class="player-reciter">مشاري راشد العفاسي</span>
+      <span class="player-ayah" id="player-ayah">…</span>
+      <span class="online-badge" title="تشغيل الصوت يحتاج إنترنت">أونلاين</span>
+    </div>
+    <div class="player-controls">
+      <button class="icon-btn" id="player-prev" aria-label="الآية السابقة">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h2v14H7z"/><path d="M19 5v14l-9-7z"/></svg>
+      </button>
+      <button class="player-toggle" id="player-toggle" aria-label="تشغيل">
+        <svg viewBox="0 0 24 24" fill="currentColor" id="play-icon"><path d="M8 5v14l11-7z"/></svg>
+        <svg viewBox="0 0 24 24" fill="currentColor" id="pause-icon" hidden><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+      </button>
+      <button class="icon-btn" id="player-next" aria-label="الآية التالية">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 5h2v14h-2z"/><path d="M5 5v14l9-7z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= نافذة سفلية ================= -->
+<div class="sheet-backdrop" id="sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <button class="sheet-close" id="sheet-close" aria-label="إغلاق">×</button>
+    <div id="sheet-content"></div>
+  </div>
+</div>
+
+<div class="prayer-alert" id="prayer-alert" hidden role="status">
+  <div class="prayer-alert-body">
+    <b id="prayer-alert-name">…</b>
+    <span id="prayer-alert-text">…</span>
+  </div>
+  <button class="btn gold small" id="prayer-alert-play">تشغيل الأذان</button>
+  <button class="prayer-alert-close" id="prayer-alert-close" aria-label="إغلاق التنبيه">×</button>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ================= رسالة قرآنية يومية ================= -->
+<div class="daily-backdrop" id="daily-backdrop" hidden>
+  <div class="daily-card" role="dialog" aria-modal="true" aria-labelledby="daily-title">
+    <button class="daily-close" id="daily-close" aria-label="إغلاق الرسالة">×</button>
+    <div class="daily-glow" aria-hidden="true"></div>
+    <div class="ornament-line" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+    <span class="eyebrow" id="daily-eyebrow">رسالة قرآنية</span>
+    <h2 id="daily-title">آية اليوم</h2>
+    <blockquote class="daily-text" id="daily-text">…</blockquote>
+    <cite class="daily-ref" id="daily-ref">…</cite>
+    <div class="daily-actions">
+      <button class="btn gold" id="daily-open">اقرأ في المصحف</button>
+      <button class="btn ghost" id="daily-share">شارك الرسالة</button>
+    </div>
+    <button class="link-btn" id="daily-off">إيقاف الرسائل اليومية</button>
+  </div>
+</div>
+
+<script src="js/prayer.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
