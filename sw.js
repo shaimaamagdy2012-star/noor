@@ -1,7 +1,7 @@
 /* نور — Service Worker
    يخزّن التطبيق كاملًا للعمل بدون إنترنت. غيّر رقم الإصدار عند تحديث الملفات. */
 
-const CACHE = 'noor-v8';
+const CACHE = 'noor-v9';
 const PRECACHE = [
   './',
   './index.html',

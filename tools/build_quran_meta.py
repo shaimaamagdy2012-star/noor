@@ -26,14 +26,19 @@ def main():
 
     pages = {}
     juzs = {}
+    hizbs = {}
     for su in surahs:
         for a in su["ayahs"]:
-            p, j, h = a["page"], a["juz"], a["hizbQuarter"]
+            p, j, hq = a["page"], a["juz"], a["hizbQuarter"]
+            hizb_num = (hq - 1) // 4 + 1
             pages.setdefault(
-                p, {"p": p, "j": j, "h": h, "s": su["number"], "a": a["numberInSurah"]}
+                p, {"p": p, "j": j, "h": hq, "s": su["number"], "a": a["numberInSurah"]}
             )
             juzs.setdefault(
                 j, {"j": j, "s": su["number"], "a": a["numberInSurah"], "p": p, "name": ""}
+            )
+            hizbs.setdefault(
+                hizb_num, {"h": hizb_num, "j": j, "s": su["number"], "a": a["numberInSurah"], "p": p}
             )
 
     for i, name in enumerate(JUZ_NAMES, 1):
@@ -42,6 +47,7 @@ def main():
     meta = {
         "pages": [pages[k] for k in sorted(pages)],
         "juzs": [juzs[k] for k in sorted(juzs)],
+        "hizbs": [hizbs[k] for k in sorted(hizbs)],
         "surahStart": {
             str(su["number"]): {"p": su["ayahs"][0]["page"], "j": su["ayahs"][0]["juz"]}
             for su in surahs
@@ -52,7 +58,7 @@ def main():
 
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, separators=(",", ":"))
-    print("ok", len(meta["pages"]), len(meta["juzs"]), os.path.getsize(OUT))
+    print("ok", len(meta["pages"]), len(meta["juzs"]), len(meta["hizbs"]), os.path.getsize(OUT))
 
 
 if __name__ == "__main__":
