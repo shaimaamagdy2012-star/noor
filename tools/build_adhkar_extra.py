@@ -53,6 +53,13 @@ REFS = {
     70: "رواه أبو داود", 71: "رواه النسائي", 72: "رواه الترمذي", 73: "رواه الترمذي",
 }
 
+# أعداد التكرار المعتمدة في السنة (تتجاوز القيمة القادمة من المصدر)
+REPEAT_OVERRIDES = {
+    67: 3,    # لا إله إلا الله وحده لا شريك له — بعد الصلاة
+    69: 100,  # سبحان الله والحمد لله والله أكبر — بعد الصلاة
+    106: 100, # سبحان الله والحمد لله والله أكبر — عند النوم
+}
+
 # نصوص قرآنية تُعرض من نص المصحف العثماني بدل نص حصن المسلم
 QURAN_OVERRIDES = {
     4: {"intro": "كان النبي ﷺ يقرأ بها عند استيقاظه", "quranRange": [{"s": 3, "from": 190, "to": 200}]},
@@ -108,7 +115,7 @@ def build_category(raw, cat_id):
         entry = {
             "id": CATEGORIES[cat_id][0] + str(sid),
             "title": TITLES.get(sid, f"ذكر {sid}"),
-            "repeat": max(1, int(source.get("REPEAT") or 1)),
+            "repeat": REPEAT_OVERRIDES.get(sid, max(1, int(source.get("REPEAT") or 1))),
             "ref": REFS.get(sid, "حصن المسلم"),
         }
         override = QURAN_OVERRIDES.get(sid)

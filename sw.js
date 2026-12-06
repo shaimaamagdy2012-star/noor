@@ -1,14 +1,16 @@
 /* نور — Service Worker
    يخزّن التطبيق كاملًا للعمل بدون إنترنت. غيّر رقم الإصدار عند تحديث الملفات. */
 
-const CACHE = 'noor-v7';
+const CACHE = 'noor-v8';
 const PRECACHE = [
   './',
   './index.html',
   './css/styles.css',
   './js/prayer.js',
+  './js/declination.js',
   './js/app.js',
   './data/quran.json',
+  './data/quran-meta.json',
   './data/adhkar.json',
   './data/cities.json',
   './audio/adhan-makkah.mp3',
