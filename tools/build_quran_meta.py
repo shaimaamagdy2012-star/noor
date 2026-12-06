@@ -48,6 +48,7 @@ def main():
         "pages": [pages[k] for k in sorted(pages)],
         "juzs": [juzs[k] for k in sorted(juzs)],
         "hizbs": [hizbs[k] for k in sorted(hizbs)],
+        "surahNames": [su["name"].replace("\ufeff", "").strip() for su in surahs],
         "surahStart": {
             str(su["number"]): {"p": su["ayahs"][0]["page"], "j": su["ayahs"][0]["juz"]}
             for su in surahs
@@ -58,7 +59,7 @@ def main():
 
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, separators=(",", ":"))
-    print("ok", len(meta["pages"]), len(meta["juzs"]), len(meta["hizbs"]), os.path.getsize(OUT))
+    print("ok", len(meta["pages"]), len(meta["juzs"]), len(meta["hizbs"]), len(meta["surahNames"]), os.path.getsize(OUT))
 
 
 if __name__ == "__main__":

@@ -131,7 +131,6 @@ const state = {
     ayah: 1,
     page: 1,
     mushaf: store.get('readerMushaf', true) !== false,
-    night: store.get('readerNight', false),
     font: store.get('readerFont', 28),
     brightness: clamp(+store.get('readerBrightness', 100) || 100, 35, 100),
     controlsHidden: false,
@@ -189,7 +188,7 @@ const els = {
 const THEMES = [
   { id: 'classic', name: 'الزمردي', desc: 'أخضر هادئ بلمسة ذهبية' },
   { id: 'night', name: 'الليلي', desc: 'أسود أزرق مريح للعين' },
-  { id: 'light', name: 'النهاري الهادئ', desc: 'ورقي فاتح ناعم' },
+  { id: 'light', name: 'النهاري الهادئ', desc: 'ورقي كريمي فاتح ناعم' },
   { id: 'glass', name: 'الزجاجي الأنيق', desc: 'تدرجات بنفسجية وزجاج شفاف' },
 ];
 
@@ -198,18 +197,20 @@ function applyTheme(name, { silent = false } = {}) {
   state.theme = name;
   document.documentElement.dataset.theme = name;
   store.set('theme', name);
+  const t = THEMES.find((x) => x.id === name);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
     const colors = { classic: '#08281f', night: '#05080e', light: '#f4eee2', glass: '#0c0914' };
     meta.setAttribute('content', colors[name] || '#08281f');
   }
   const btn = $('#btn-theme');
-  if (btn) {
-    const t = THEMES.find((x) => x.id === name);
+  if (btn && t) {
     btn.setAttribute('aria-label', `المظهر: ${t.name}`);
     btn.title = `المظهر: ${t.name}`;
   }
-  if (!silent) toast(`تم تفعيل المظهر ${THEMES.find((t) => t.id === name).name}`);
+  const readerLbl = $('#reader-theme-label');
+  if (readerLbl && t) readerLbl.textContent = `المظهر: ${t.name}`;
+  if (!silent && t) toast(`تم تفعيل المظهر ${t.name}`);
 }
 
 function openThemeSheet() {
@@ -474,20 +475,32 @@ function surahStartPage(sNum) {
   return start ? start.p : 1;
 }
 
+function surahTitle(sNum) {
+  const names = state.quranMeta && state.quranMeta.surahNames;
+  if (names && names[sNum - 1]) return names[sNum - 1];
+  const su = state.quran && state.quran.surahs[sNum - 1];
+  return su ? `سورة ${su.name}` : '';
+}
+
+function surahShort(sNum) {
+  return surahTitle(sNum).replace(/^سُورَةُ\s+|^سورة\s+/, '');
+}
+
 function buildSurahRowsFragment(items) {
   const frag = document.createDocumentFragment();
   items.forEach((s) => {
     const startPage = surahStartPage(s.n);
+    const title = surahTitle(s.n);
     const btn = document.createElement('button');
     btn.className = 'surah-row';
     btn.dataset.surah = s.n;
     btn.dataset.page = startPage;
-    btn.setAttribute('aria-label', `سورة ${s.name}، آياتها ${ar(s.ayahs.length)}، صفحة ${ar(startPage)}`);
+    btn.setAttribute('aria-label', `${title}، آياتها ${ar(s.ayahs.length)}، صفحة ${ar(startPage)}`);
     btn.innerHTML = `
       <span class="surah-idx-num">${ar(s.n)}</span>
       <span class="surah-idx-body">
         <span class="surah-idx-right">
-          <span class="surah-idx-name">${escapeHtml(s.name)}</span>
+          <span class="surah-idx-name">${escapeHtml(title)}</span>
           <span class="surah-idx-en">${escapeHtml(s.type)} • ${escapeHtml(s.en)}</span>
         </span>
         <span class="surah-idx-left">
@@ -515,6 +528,7 @@ function renderSurahList() {
     if (!q && !qNum) return true;
     if (qNum && String(s.n) === qNum) return true;
     if (q && normalizeArabic(s.name).includes(q)) return true;
+    if (q && normalizeArabic(surahTitle(s.n)).includes(q)) return true;
     if (q && normalizeArabic(s.en).toLowerCase().includes(q)) return true;
     return false;
   });
@@ -544,7 +558,7 @@ function renderHomeVerse() {
   if (!surah) return;
   state.homeVerse = { s, a };
   $('#verse-text').textContent = surah.ayahs[a - 1];
-  $('#verse-ref').textContent = `سورة ${surah.name} — الآية ${ar(a)}`;
+  $('#verse-ref').textContent = `${surahTitle(s)} — الآية ${ar(a)}`;
   const openBtn = $('#verse-open');
   openBtn.onclick = () => openSurah(s, a);
 }
@@ -553,7 +567,7 @@ function verseShareText(s, a) {
   if (!state.quran) return '';
   const surah = state.quran.surahs[s - 1];
   if (!surah) return '';
-  return `${surah.ayahs[a - 1]}\n\nسورة ${surah.name} — الآية ${ar(a)}\n— من تطبيق نور`;
+  return `${surah.ayahs[a - 1]}\n\n${surahTitle(s)} — الآية ${ar(a)}\n— من تطبيق نور`;
 }
 
 async function copyText(text) {
@@ -619,7 +633,7 @@ function renderHome() {
   if (state.quran && state.lastRead) {
     const su = state.quran.surahs[state.lastRead.s - 1];
     if (su) {
-      $('#home-quran-sub').textContent = `متابعة من سورة ${su.name}`;
+      $('#home-quran-sub').textContent = `متابعة من ${surahTitle(state.lastRead.s)}`;
       return;
     }
   }
@@ -640,7 +654,7 @@ function renderLastRead() {
   }
   const p = state.lastRead.p || pageOfAyah(state.lastRead.s, state.lastRead.a);
   card.hidden = false;
-  $('#last-read-title').textContent = `سورة ${su.name} — صفحة ${ar(p)} • آية ${ar(state.lastRead.a)}`;
+  $('#last-read-title').textContent = `${surahTitle(state.lastRead.s)} — صفحة ${ar(p)} • آية ${ar(state.lastRead.a)}`;
   $('#last-read-open').onclick = () => {
     if (state.reader.mushaf && state.quranMeta) openPage(p, { s: state.lastRead.s, a: state.lastRead.a });
     else openSurah(state.lastRead.s, state.lastRead.a);
@@ -675,7 +689,7 @@ function renderBookmarks() {
       const su = state.quran.surahs[b.s - 1];
       if (!su) return '';
       return `<span class="bookmark-chip" data-bs="${b.s}" data-ba="${b.a}">
-        ${escapeHtml(su.name)} • ${ar(b.a)}
+        ${escapeHtml(surahTitle(b.s))} • ${ar(b.a)}
         <button data-remove="${b.s}:${b.a}" aria-label="حذف العلامة">×</button>
       </span>`;
     })
@@ -693,7 +707,7 @@ function toggleBookmark() {
     toast('تمت إزالة العلامة');
   } else {
     state.bookmarks.push({ s, a, p: state.reader.page || pageOfAyah(s, a), ts: Date.now() });
-    toast(`تم حفظ العلامة عند سورة ${state.quran.surahs[s - 1].name} — آية ${ar(a)}`);
+    toast(`تم حفظ العلامة عند ${surahTitle(s)} — آية ${ar(a)}`);
   }
   store.set('bookmarks', state.bookmarks);
   renderBookmarks();
@@ -729,7 +743,7 @@ function goToSavedBookmark() {
       const p = b.p || pageOfAyah(b.s, b.a);
       return `<button class="qsearch-item" data-bm-s="${b.s}" data-bm-a="${b.a}" data-bm-p="${p}">
         <div class="qsearch-head">
-          <span>سورة ${escapeHtml(su.name)} — الآية ${ar(b.a)}</span>
+          <span>${escapeHtml(surahTitle(b.s))} — الآية ${ar(b.a)}</span>
           <span>صفحة ${ar(p)}</span>
         </div>
         <div class="qsearch-text">${escapeHtml(su.ayahs[b.a - 1] || '')}</div>
@@ -899,7 +913,7 @@ function ribbonHtml(bookmark) {
   if (!bookmark || !state.quran) return '';
   const su = state.quran.surahs[bookmark.s - 1];
   if (!su) return '';
-  return `<div class="page-ribbon"><span>علامة الحفظ</span><small>${escapeHtml(su.name)} • ${ar(bookmark.a)}</small></div>`;
+  return `<div class="page-ribbon"><span>علامة الحفظ</span><small>${escapeHtml(surahTitle(bookmark.s))} • ${ar(bookmark.a)}</small></div>`;
 }
 
 function openSurah(n, a) {
@@ -934,7 +948,6 @@ function showReaderShell() {
   els.reader.classList.add('open');
   els.reader.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
-  els.reader.classList.toggle('night', state.reader.night);
   els.reader.style.setProperty('--quran-size', state.reader.font + 'px');
   applyReaderBrightness(state.reader.brightness);
   setReaderControlsHidden(false);
@@ -1006,9 +1019,10 @@ function renderSurahPage(n, targetAyah) {
   if (!su) return;
 
   state.reader.page = pageOfAyah(n, state.reader.ayah);
-  $('#reader-name').textContent = `سورة ${su.name}`;
+  const title = surahTitle(n);
+  $('#reader-name').textContent = title;
   $('#reader-meta').textContent = `${su.type} • ${ar(su.ayahs.length)} آية`;
-  $('#reader-heading').textContent = `سورة ${su.name}`;
+  $('#reader-heading').textContent = title;
   if (els.basmala) els.basmala.hidden = n === 1 || n === 9;
 
   const parts = [];
@@ -1048,18 +1062,18 @@ function buildMushafPageHtml(p, { includeIds = true } = {}) {
 
   const juz = meta.j;
   const hizbLabel = hizbLabelText(meta.h);
-  const firstSurah = state.quran.surahs[items[0].s - 1];
+  const firstSurahTitle = surahTitle(items[0].s);
 
   const parts = [
     `<div class="mushaf-page" data-page="${p}">`,
     ribbonHtml(bookmarkInPage(p)),
-    `<div class="mushaf-page-head"><span>سورة ${escapeHtml(firstSurah.name)}</span><span>${juzLabelText(juz)} • ${hizbLabel}</span><span>${ar(p)}</span></div>`,
+    `<div class="mushaf-page-head"><span class="surah-name-ar">${escapeHtml(firstSurahTitle)}</span><span>${juzLabelText(juz)} • ${hizbLabel}</span><span>${ar(p)}</span></div>`,
   ];
   items.forEach((item) => {
     if (item.a === 1) {
       const su = state.quran.surahs[item.s - 1];
       parts.push(
-        `<div class="mushaf-surah-head"><span>سُورَةُ ${escapeHtml(su.name)}</span><small>${escapeHtml(su.type)} • ${ar(su.ayahs.length)} آية</small></div>`
+        `<div class="mushaf-surah-head"><span>${escapeHtml(surahTitle(item.s))}</span><small>${escapeHtml(su.type)} • ${ar(su.ayahs.length)} آية</small></div>`
       );
       if (item.s !== 1 && item.s !== 9) {
         parts.push(`<p class="mushaf-basmala">${formatQuranText(state.quran.surahs[0].ayahs[0])}</p>`);
@@ -1096,8 +1110,7 @@ function renderMushafPage(p, anchor, { silentHud = false } = {}) {
   state.reader.ayah = focusItem.a;
 
   const juz = meta.j;
-  const suName = state.quran.surahs[focusItem.s - 1].name;
-  $('#reader-name').textContent = `سورة ${suName}`;
+  $('#reader-name').textContent = surahTitle(focusItem.s);
   $('#reader-meta').textContent = `${juzLabelText(juz)} • ${hizbLabelText(meta.h)}`;
   const pageNumEl = $('#reader-page-num');
   if (pageNumEl) pageNumEl.textContent = ar(p);
@@ -1145,12 +1158,12 @@ function resetStageSlots() {
   }
   if (els.slotPrev) {
     els.slotPrev.style.transition = '';
-    els.slotPrev.style.transform = 'translate3d(0, 0, 0)';
+    els.slotPrev.style.transform = 'translate3d(-100%, 0, 0)';
     els.slotPrev.style.visibility = 'hidden';
   }
   if (els.slotNext) {
     els.slotNext.style.transition = '';
-    els.slotNext.style.transform = 'translate3d(0, 0, 0)';
+    els.slotNext.style.transform = 'translate3d(100%, 0, 0)';
     els.slotNext.style.visibility = 'hidden';
   }
   if (els.foldShadow) {
@@ -1158,7 +1171,7 @@ function resetStageSlots() {
   }
 }
 
-function flipToPage(target, dir) {
+function flipToPage(target, dir, { fromDrag = false } = {}) {
   target = clamp(+target || 1, 1, 604);
   if (target === state.reader.page || state.reader.flipLock) return;
   if (!state.reader.mushaf || !els.slotCurr) {
@@ -1176,23 +1189,28 @@ function flipToPage(target, dir) {
   state.reader.flipLock = true;
   stopAudio();
 
-  // dir = 1 (الصفحة التالية): السحب من اليمين إلى اليسار -> تنسحب الورقة الحالية لليسار
-  // dir = -1 (الصفحة السابقة): السحب من اليسار إلى اليمين -> تنسحب الورقة الحالية لليمين
+  // اتجاه القراءة العربية المحدد:
+  // السحب من اليمين إلى اليسار (forward / dir = 1): تنزلق الصفحة الحالية لليسار (-w) وتدخل الصفحة التالية من اليمين (+w -> 0)
+  // السحب من اليسار إلى اليمين (prev / dir = -1): تنزلق الصفحة الحالية لليمين (+w) وتدخل الصفحة السابقة من اليسار (-w -> 0)
   const forward = dir ? dir > 0 : target > state.reader.page;
   const underSlot = forward ? els.slotNext : els.slotPrev;
   const w = els.mushafStage ? els.mushafStage.clientWidth || window.innerWidth : window.innerWidth;
   const exitX = forward ? -w : w;
-  const tilt = forward ? 9 : -9;
 
   if (underSlot) {
     underSlot.style.visibility = 'visible';
-    underSlot.style.transition = 'transform 0.24s cubic-bezier(0.22, 0.85, 0.3, 1)';
-    underSlot.style.transform = 'translate3d(0, 0, 0) scale(1)';
+    if (!fromDrag) {
+      underSlot.style.transition = 'none';
+      underSlot.style.transform = `translate3d(${forward ? w : -w}px, 0, 0)`;
+      void underSlot.offsetWidth;
+    }
+    underSlot.style.transition = 'transform 0.25s cubic-bezier(0.22, 0.85, 0.3, 1)';
+    underSlot.style.transform = 'translate3d(0, 0, 0)';
   }
-  if (els.foldShadow) els.foldShadow.style.opacity = '0.45';
+  if (els.foldShadow) els.foldShadow.style.opacity = '0.32';
 
-  els.slotCurr.style.transition = 'transform 0.24s cubic-bezier(0.22, 0.85, 0.3, 1)';
-  els.slotCurr.style.transform = `translate3d(${exitX}px, 0, 0) rotateY(${tilt}deg)`;
+  els.slotCurr.style.transition = 'transform 0.25s cubic-bezier(0.22, 0.85, 0.3, 1)';
+  els.slotCurr.style.transform = `translate3d(${exitX}px, 0, 0)`;
 
   let done = false;
   const finish = () => {
@@ -1202,7 +1220,7 @@ function flipToPage(target, dir) {
     openPage(target);
   };
   els.slotCurr.addEventListener('transitionend', finish, { once: true });
-  setTimeout(finish, 270);
+  setTimeout(finish, 290);
 }
 
 function setupMushafSwipe() {
@@ -1210,6 +1228,7 @@ function setupMushafSwipe() {
   if (!stage) return;
 
   let active = false;
+  let pointerType = ''; // 'touch' | 'mouse'
   let lock = null; // 'x' | 'y' | null
   let startX = 0;
   let startY = 0;
@@ -1228,35 +1247,25 @@ function setupMushafSwipe() {
     }
   };
 
-  stage.addEventListener(
-    'touchstart',
-    (e) => {
-      if (state.reader.flipLock || !state.reader.mushaf) return;
-      if (e.touches.length !== 1) {
-        active = false;
-        clearLongPress();
-        return;
-      }
-      if (e.target.closest('.reader-bar, .mushaf-bottom-bar, .reader-tools, .player')) return;
+  const beginDrag = (x, y, target, type) => {
+    if (state.reader.flipLock || !state.reader.mushaf) return false;
+    if (target.closest('.reader-bar, .mushaf-bottom-bar, .reader-tools, .player')) return false;
 
-      const t = e.touches[0];
-      // تجنّب التعارض مع إيماءة الرجوع من حافة نظام iOS
-      if (t.clientX < 14 || t.clientX > window.innerWidth - 14) return;
+    active = true;
+    pointerType = type;
+    lock = null;
+    didSwipe = false;
+    longPressFired = false;
+    startX = x;
+    startY = y;
+    lastX = x;
+    startTime = Date.now();
+    width = stage.clientWidth || window.innerWidth || 360;
 
-      active = true;
-      lock = null;
-      didSwipe = false;
-      longPressFired = false;
-      startX = t.clientX;
-      startY = t.clientY;
-      lastX = t.clientX;
-      startTime = Date.now();
-      width = stage.clientWidth || window.innerWidth || 360;
-
-      // الضغط المطوّل على أي آية يشغّل التلاوة الصوتية
-      clearLongPress();
-      const ayahEl = e.target.closest('.ayah');
-      if (ayahEl && !e.target.closest('.ayah-num')) {
+    clearLongPress();
+    if (type === 'touch') {
+      const ayahEl = target.closest('.ayah');
+      if (ayahEl && !target.closest('.ayah-num')) {
         longPressTimer = setTimeout(() => {
           if (!active || lock !== null) return;
           longPressFired = true;
@@ -1265,66 +1274,67 @@ function setupMushafSwipe() {
           playAyah(+ayahEl.dataset.s || state.reader.surah, +ayahEl.dataset.a);
         }, 420);
       }
-    },
-    { passive: true }
-  );
+    }
+    return true;
+  };
 
-  stage.addEventListener(
-    'touchmove',
-    (e) => {
-      if (!active || e.touches.length !== 1) return;
-      const t = e.touches[0];
-      const dx = t.clientX - startX;
-      const dy = t.clientY - startY;
+  const moveDrag = (x, y, preventFn) => {
+    if (!active) return;
+    const dx = x - startX;
+    const dy = y - startY;
 
-      if (lock === null) {
-        if (Math.hypot(dx, dy) < 8) return;
-        clearLongPress();
-        if (Math.abs(dx) > Math.abs(dy) * 1.18) {
-          lock = 'x';
-          didSwipe = true;
-          els.slotCurr.style.transition = 'none';
-        } else {
-          lock = 'y';
-          return;
-        }
+    if (lock === null) {
+      if (Math.hypot(dx, dy) < 8) return;
+      clearLongPress();
+      if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+        lock = 'x';
+        didSwipe = true;
+        els.slotCurr.style.transition = 'none';
+        if (els.slotNext) els.slotNext.style.transition = 'none';
+        if (els.slotPrev) els.slotPrev.style.transition = 'none';
+      } else {
+        lock = 'y';
+        return;
       }
+    }
 
-      if (lock !== 'x') return;
-      e.preventDefault();
-      lastX = t.clientX;
+    if (lock !== 'x') return;
+    if (preventFn) preventFn();
+    lastX = x;
 
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        const curDx = lastX - startX;
-        const p = state.reader.page;
-        // يمين -> يسار (curDx < 0) = الصفحة التالية؛ يسار -> يمين (curDx > 0) = الصفحة السابقة
-        const atEdge = (curDx < 0 && p >= 604) || (curDx > 0 && p <= 1);
-        const effDx = atEdge ? curDx * 0.22 : curDx;
-        const progress = clamp(Math.abs(effDx) / width, 0, 1);
-        const tilt = clamp((-effDx / width) * 10, -10, 10);
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => {
+      const curDx = lastX - startX;
+      const p = state.reader.page;
+      // السحب من اليمين إلى اليسار (curDx < 0) => الصفحة التالية (p + 1)
+      // السحب من اليسار إلى اليمين (curDx > 0) => الصفحة السابقة (p - 1)
+      const atEdge = (curDx < 0 && p >= 604) || (curDx > 0 && p <= 1);
+      const effDx = atEdge ? curDx * 0.22 : clamp(curDx, -width, width);
+      const progress = clamp(Math.abs(effDx) / width, 0, 1);
 
-        els.slotCurr.style.transform = `translate3d(${effDx}px, 0, 0) rotateY(${tilt}deg)`;
+      els.slotCurr.style.transform = `translate3d(${effDx}px, 0, 0)`;
 
-        if (!atEdge && curDx < 0 && els.slotNext) {
-          els.slotNext.style.visibility = 'visible';
-          els.slotNext.style.transform = `scale(${0.97 + 0.03 * progress})`;
-          if (els.slotPrev) els.slotPrev.style.visibility = 'hidden';
-        } else if (!atEdge && curDx > 0 && els.slotPrev) {
-          els.slotPrev.style.visibility = 'visible';
-          els.slotPrev.style.transform = `scale(${0.97 + 0.03 * progress})`;
-          if (els.slotNext) els.slotNext.style.visibility = 'hidden';
-        }
-        if (els.foldShadow) els.foldShadow.style.opacity = String((progress * 0.55).toFixed(2));
-      });
-    },
-    { passive: false }
-  );
+      if (!atEdge && curDx < 0 && els.slotNext) {
+        els.slotNext.style.visibility = 'visible';
+        els.slotNext.style.transform = `translate3d(${width + effDx}px, 0, 0)`;
+        if (els.slotPrev) els.slotPrev.style.visibility = 'hidden';
+      } else if (!atEdge && curDx > 0 && els.slotPrev) {
+        els.slotPrev.style.visibility = 'visible';
+        els.slotPrev.style.transform = `translate3d(${-width + effDx}px, 0, 0)`;
+        if (els.slotNext) els.slotNext.style.visibility = 'hidden';
+      } else {
+        if (els.slotNext) els.slotNext.style.visibility = 'hidden';
+        if (els.slotPrev) els.slotPrev.style.visibility = 'hidden';
+      }
+      if (els.foldShadow) els.foldShadow.style.opacity = String((progress * 0.38).toFixed(2));
+    });
+  };
 
-  const finishTouch = () => {
+  const finishDrag = () => {
     clearLongPress();
     if (!active) return;
     active = false;
+    pointerType = '';
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
@@ -1340,25 +1350,71 @@ function setupMushafSwipe() {
     const vx = dx / dt;
     const p = state.reader.page;
 
-    const goNext = dx < 0 && p < 604 && (Math.abs(dx) > width * 0.2 || (vx < -0.32 && Math.abs(dx) > 22));
-    const goPrev = dx > 0 && p > 1 && (Math.abs(dx) > width * 0.2 || (vx > 0.32 && Math.abs(dx) > 22));
+    const goNext = dx < 0 && p < 604 && (Math.abs(dx) > width * 0.18 || (vx < -0.28 && Math.abs(dx) > 18));
+    const goPrev = dx > 0 && p > 1 && (Math.abs(dx) > width * 0.18 || (vx > 0.28 && Math.abs(dx) > 18));
 
     if (goNext) {
-      flipToPage(p + 1, 1);
+      flipToPage(p + 1, 1, { fromDrag: true });
     } else if (goPrev) {
-      flipToPage(p - 1, -1);
+      flipToPage(p - 1, -1, { fromDrag: true });
     } else {
       els.slotCurr.style.transition = 'transform 0.22s cubic-bezier(0.22, 0.8, 0.28, 1)';
       els.slotCurr.style.transform = 'translate3d(0, 0, 0)';
+      if (dx < 0 && els.slotNext) {
+        els.slotNext.style.transition = 'transform 0.22s cubic-bezier(0.22, 0.8, 0.28, 1)';
+        els.slotNext.style.transform = `translate3d(${width}px, 0, 0)`;
+      } else if (dx > 0 && els.slotPrev) {
+        els.slotPrev.style.transition = 'transform 0.22s cubic-bezier(0.22, 0.8, 0.28, 1)';
+        els.slotPrev.style.transform = `translate3d(${-width}px, 0, 0)`;
+      }
       if (els.foldShadow) els.foldShadow.style.opacity = '0';
       setTimeout(() => {
         if (!active && !state.reader.flipLock) resetStageSlots();
-      }, 230);
+      }, 240);
     }
   };
 
-  stage.addEventListener('touchend', finishTouch, { passive: true });
-  stage.addEventListener('touchcancel', finishTouch, { passive: true });
+  stage.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1) {
+        active = false;
+        clearLongPress();
+        return;
+      }
+      const t = e.touches[0];
+      beginDrag(t.clientX, t.clientY, e.target, 'touch');
+    },
+    { passive: true }
+  );
+
+  stage.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!active || pointerType !== 'touch' || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      moveDrag(t.clientX, t.clientY, () => {
+        if (e.cancelable) e.preventDefault();
+      });
+    },
+    { passive: false }
+  );
+
+  stage.addEventListener('touchend', finishDrag, { passive: true });
+  stage.addEventListener('touchcancel', finishDrag, { passive: true });
+
+  // دعم السحب بالماوس على المتصفحات المكتبية دون تداخل مع اللمس
+  stage.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    beginDrag(e.clientX, e.clientY, e.target, 'mouse');
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!active || pointerType !== 'mouse') return;
+    moveDrag(e.clientX, e.clientY, () => e.preventDefault());
+  });
+  window.addEventListener('mouseup', () => {
+    if (active && pointerType === 'mouse') finishDrag();
+  });
 
   // النقرة العادية: رقم الآية لتشغيل التلاوة، أو لمس الصفحة لإخفاء/إظهار شريط الأدوات
   stage.addEventListener('click', (e) => {
@@ -1442,6 +1498,7 @@ function openSurahIndexSheet() {
           if (!q && !qNum) return true;
           if (qNum && String(s.n) === qNum) return true;
           if (q && normalizeArabic(s.name).includes(q)) return true;
+          if (q && normalizeArabic(surahTitle(s.n)).includes(q)) return true;
           if (q && normalizeArabic(s.en).toLowerCase().includes(q)) return true;
           return false;
         });
@@ -1487,11 +1544,10 @@ function openQuranIndex() {
   const hizbs = state.quranMeta.hizbs || [];
   const hizbHtml = hizbs
     .map((h) => {
-      const su = state.quran && state.quran.surahs[h.s - 1];
-      const suName = su ? su.name : '';
+      const suName = surahTitle(h.s);
       return `<button class="index-item" data-page="${h.p}">
         <b>الحزب ${ar(h.h)}</b>
-        <span>${escapeHtml(suName)} (${ar(h.a)}) • صفحة ${ar(h.p)}</span>
+        <span class="surah-name-ar">${escapeHtml(suName)} (${ar(h.a)}) • صفحة ${ar(h.p)}</span>
       </button>`;
     })
     .join('');
@@ -1601,7 +1657,9 @@ function openQuranSearch() {
           out.innerHTML = `<p class="tiny" style="text-align:center;margin:18px 0">اكتب حرفين على الأقل للبحث في القرآن الكريم.</p>`;
           return;
         }
-        const surahMatches = state.quran.surahs.filter((su) => normalizeArabic(su.name).includes(q));
+        const surahMatches = state.quran.surahs.filter(
+          (su) => normalizeArabic(su.name).includes(q) || normalizeArabic(surahTitle(su.n)).includes(q)
+        );
         const ayahMatches = [];
         const flat = state.quranFlat;
         for (let i = 0; i < flat.length; i++) {
@@ -1622,7 +1680,7 @@ function openQuranSearch() {
           parts.push(
             `<button class="qsearch-item" data-go-s="${su.n}" data-go-a="1" data-go-p="${p}">
               <div class="qsearch-head">
-                <span>سورة ${escapeHtml(su.name)} (${escapeHtml(su.type)})</span>
+                <span>${escapeHtml(surahTitle(su.n))} (${escapeHtml(su.type)})</span>
                 <span>صفحة ${ar(p)}</span>
               </div>
               <div class="tiny">${ar(su.ayahs.length)} آية — الانتقال لبداية السورة</div>
@@ -1630,11 +1688,10 @@ function openQuranSearch() {
           );
         });
         ayahMatches.forEach((it) => {
-          const su = state.quran.surahs[it.s - 1];
           parts.push(
             `<button class="qsearch-item" data-go-s="${it.s}" data-go-a="${it.a}" data-go-p="${it.p}">
               <div class="qsearch-head">
-                <span>سورة ${escapeHtml(su.name)} — الآية ${ar(it.a)}</span>
+                <span>${escapeHtml(surahTitle(it.s))} — الآية ${ar(it.a)}</span>
                 <span>صفحة ${ar(it.p)}</span>
               </div>
               <div class="qsearch-text">${escapeHtml(it.text)}</div>
@@ -1779,7 +1836,7 @@ function playAyah(s, a) {
 
   els.player.hidden = false;
   els.readerScroll.classList.add('has-player');
-  els.playerAyah.textContent = `سورة ${su.name} — الآية ${ar(a)}`;
+  els.playerAyah.textContent = `${surahTitle(s)} — الآية ${ar(a)}`;
   setPlayIcon(true);
   markActiveAyah(s, a, true);
   saveLastRead(s, a, state.reader.page);
@@ -3302,7 +3359,7 @@ function showDailyMessage(manual = true) {
   state.daily.verse = { s, a };
   const surah = state.quran.surahs[s - 1];
   els.dailyText.textContent = surah.ayahs[a - 1];
-  els.dailyRef.textContent = `سورة ${surah.name} — الآية ${ar(a)}`;
+  els.dailyRef.textContent = `${surahTitle(s)} — الآية ${ar(a)}`;
   if (els.dailyEyebrow) els.dailyEyebrow.textContent = manual ? 'رسالة قرآنية' : 'رسالة اليوم';
   els.dailyBackdrop.hidden = false;
   state.daily.open = true;
@@ -3575,10 +3632,9 @@ function bindEvents() {
     brightInput.addEventListener('input', (e) => applyReaderBrightness(e.target.value));
   }
   $('#reader-theme').addEventListener('click', () => {
-    state.reader.night = !state.reader.night;
-    els.reader.classList.toggle('night', state.reader.night);
-    store.set('readerNight', state.reader.night);
-    $('#reader-theme').classList.toggle('on', state.reader.night);
+    const tools = $('#reader-tools');
+    if (tools) tools.hidden = true;
+    openThemeSheet();
   });
   $('#font-plus').addEventListener('click', () => {
     state.reader.font = clamp(state.reader.font + 2, 20, 48);
@@ -3825,10 +3881,9 @@ function init() {
   updateNetwork();
   registerServiceWorker();
 
+  store.del('readerNight');
   els.reader.style.setProperty('--quran-size', state.reader.font + 'px');
   $('#font-value').textContent = ar(state.reader.font);
-  els.reader.classList.toggle('night', state.reader.night);
-  $('#reader-theme').classList.toggle('on', state.reader.night);
   applyReaderBrightness(state.reader.brightness);
 
   if (!isStandalone()) $('#btn-install').hidden = false;
