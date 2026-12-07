@@ -1263,14 +1263,13 @@ function buildMushafPageHtml(p, { includeIds = true } = {}) {
 
   const juz = meta.j;
   const hizbLabel = hizbLabelText(meta.h);
-  const firstSurahTitle = surahTitle(items[0].s);
 
   const parts = [
     `<div class="mushaf-page" data-page="${p}">`,
     ribbonHtml(bookmarkInPage(p)),
     `<i class="mushaf-corner tl" aria-hidden="true"></i><i class="mushaf-corner tr" aria-hidden="true"></i>`,
     `<i class="mushaf-corner bl" aria-hidden="true"></i><i class="mushaf-corner br" aria-hidden="true"></i>`,
-    `<div class="mushaf-page-head"><span class="mp-head-side">${juzLabelText(juz)} • ${hizbLabel}</span><span class="surah-name-ar">${escapeHtml(firstSurahTitle)}</span><span class="mp-head-side">${ar(p)}</span></div>`,
+    `<div class="mushaf-page-head"><span class="mp-head-side">${juzLabelText(juz)} • ${hizbLabel}</span><span class="mp-head-side">${ar(p)}</span></div>`,
   ];
   items.forEach((item) => {
     if (item.a === 1) {
