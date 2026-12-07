@@ -567,23 +567,20 @@ try {
       <button class="icon-btn" id="reader-back" aria-label="رجوع إلى الفهرس">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
       </button>
-      <div class="reader-title">
-        <h2 id="reader-name">…</h2>
-        <p id="reader-meta"></p>
-      </div>
+      <button class="reader-hizb-btn" id="reader-hizb-btn" aria-label="الحزب الحالي">
+        <span id="reader-hizb-label">الحزب ١</span>
+      </button>
     </div>
-    <button class="reader-page-pill" id="reader-page-pill" aria-label="الانتقال إلى صفحة">
-      <span id="reader-page-num">١</span>
-    </button>
+    <div class="reader-title">
+      <h2 id="reader-name">…</h2>
+      <p id="reader-meta"><span id="reader-ayah-total"></span></p>
+    </div>
     <div class="reader-bar-left">
-      <button class="reader-juz-btn" id="reader-juz-btn" aria-label="الجزء الحالي">
-        <span id="reader-juz-label">الجزء الأول</span>
+      <button class="reader-ayah-pill" id="reader-ayah-pill" aria-label="رقم الآية الحالية — الانتقال إلى صفحة">
+        <span id="reader-ayah-num">١</span>
       </button>
       <button class="icon-btn" id="reader-bookmark" aria-label="حفظ علامة" title="حفظ علامة">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4-6 4v-17Z"/></svg>
-      </button>
-      <button class="icon-btn" id="reader-audio-btn" aria-label="تشغيل التلاوة" title="تشغيل التلاوة">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
       </button>
     </div>
   </header>

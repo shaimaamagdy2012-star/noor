@@ -1206,10 +1206,8 @@ function renderSurahPage(n, targetAyah) {
   if (!su) return;
 
   state.reader.page = pageOfAyah(n, state.reader.ayah);
-  const title = surahTitle(n);
-  $('#reader-name').textContent = title;
-  $('#reader-meta').textContent = `${su.type} • ${ar(su.ayahs.length)} آية`;
-  $('#reader-heading').textContent = title;
+  updateReaderHeader();
+  $('#reader-heading').textContent = surahTitle(n);
   if (els.basmala) els.basmala.hidden = n === 1 || n === 9;
 
   const parts = [];
@@ -1297,13 +1295,7 @@ function renderMushafPage(p, anchor, { silentHud = false } = {}) {
   state.reader.surah = focusItem.s;
   state.reader.ayah = focusItem.a;
 
-  const juz = meta.j;
-  $('#reader-name').textContent = surahTitle(focusItem.s);
-  $('#reader-meta').textContent = `${juzLabelText(juz)} • ${hizbLabelText(meta.h)}`;
-  const pageNumEl = $('#reader-page-num');
-  if (pageNumEl) pageNumEl.textContent = ar(p);
-  const juzLblEl = $('#reader-juz-label');
-  if (juzLblEl) juzLblEl.textContent = juzLabelText(juz);
+  updateReaderHeader();
   if (els.basmala) els.basmala.hidden = true;
 
   els.ayahs.innerHTML = buildMushafPageHtml(p, { includeIds: true });
@@ -1952,6 +1944,7 @@ function attachReaderObserver() {
         state.reader.ayah = best.a;
         saveLastRead(best.s, best.a, state.reader.page);
         updateBookmarkButtons();
+        updateReaderHeader();
       }
     },
     { root, rootMargin: '0px 0px -88% 0px', threshold: 0 }
@@ -1998,6 +1991,25 @@ function setPlayIcon(playing) {
   if (topBtn) {
     topBtn.classList.toggle('on', playing);
     topBtn.setAttribute('aria-label', playing ? 'إيقاف التلاوة' : 'تشغيل التلاوة');
+  }
+}
+
+function updateReaderHeader() {
+  if (!state.quran) return;
+  const s = state.reader.surah;
+  const a = state.reader.ayah || 1;
+  const su = state.quran.surahs[s - 1];
+  const nameEl = $('#reader-name');
+  if (nameEl && su) nameEl.textContent = surahTitle(s);
+  const totalEl = $('#reader-ayah-total');
+  if (totalEl && su) totalEl.textContent = `${ar(su.ayahs.length)} آية`;
+  const numEl = $('#reader-ayah-num');
+  if (numEl) numEl.textContent = ar(a);
+  const hizbEl = $('#reader-hizb-label');
+  if (hizbEl) {
+    const p = state.reader.page || pageOfAyah(s, a);
+    const meta = state.quranMeta && state.quranMeta.pages[p - 1];
+    hizbEl.textContent = meta ? hizbLabelText(meta.h) : 'الحزب ١';
   }
 }
 
@@ -3814,12 +3826,12 @@ function bindEvents() {
   // القارئ
   $('#reader-back').addEventListener('click', closeReader);
   $('#reader-bookmark').addEventListener('click', toggleBookmark);
-  const juzBtn = $('#reader-juz-btn');
-  if (juzBtn) juzBtn.addEventListener('click', openQuranIndex);
+  const hizbBtn = $('#reader-hizb-btn');
+  if (hizbBtn) hizbBtn.addEventListener('click', openQuranIndex);
   $('#reader-prev-page').addEventListener('click', () => changePage(-1));
   $('#reader-next-page').addEventListener('click', () => changePage(1));
-  const pagePill = $('#reader-page-pill');
-  if (pagePill) pagePill.addEventListener('click', openPageJump);
+  const ayahPill = $('#reader-ayah-pill');
+  if (ayahPill) ayahPill.addEventListener('click', openPageJump);
   const barPageBtn = $('#reader-bar-page-btn');
   if (barPageBtn) barPageBtn.addEventListener('click', openPageJump);
 
