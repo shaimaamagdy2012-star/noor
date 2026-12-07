@@ -2001,11 +2001,11 @@ function updateReaderHeader() {
   if (totalEl && su) totalEl.textContent = `${ar(su.ayahs.length)} آية`;
   const numEl = $('#reader-ayah-num');
   if (numEl) numEl.textContent = ar(a);
-  const juzEl = $('#reader-juz-label');
+  const juzEl = $('#reader-juz-hizb');
   if (juzEl) {
     const p = state.reader.page || pageOfAyah(s, a);
     const meta = state.quranMeta && state.quranMeta.pages[p - 1];
-    juzEl.textContent = meta ? juzLabelText(meta.j) : 'الجزء الأول';
+    juzEl.textContent = meta ? `${juzLabelText(meta.j)} • ${hizbLabelText(meta.h)}` : 'الجزء الأول • الحزب ١';
   }
 }
 
@@ -3824,6 +3824,10 @@ function bindEvents() {
   $('#reader-bookmark').addEventListener('click', toggleBookmark);
   const juzBtn = $('#reader-juz-btn');
   if (juzBtn) juzBtn.addEventListener('click', openQuranIndex);
+  const readerFontBtn = $('#reader-font-btn');
+  if (readerFontBtn) readerFontBtn.addEventListener('click', openFontSheet);
+  const readerThemeBtn = $('#reader-theme-btn');
+  if (readerThemeBtn) readerThemeBtn.addEventListener('click', openThemeSheet);
   $('#reader-prev-page').addEventListener('click', () => changePage(-1));
   $('#reader-next-page').addEventListener('click', () => changePage(1));
   const barPageBtn = $('#reader-bar-page-btn');

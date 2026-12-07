@@ -567,15 +567,18 @@ try {
       <button class="icon-btn" id="reader-back" aria-label="رجوع إلى الفهرس">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
       </button>
-      <button class="reader-juz-btn" id="reader-juz-btn" aria-label="الجزء الحالي">
-        <span id="reader-juz-label">الجزء الأول</span>
-      </button>
     </div>
     <div class="reader-title">
       <h2 id="reader-name">…</h2>
-      <p id="reader-meta"><span id="reader-ayah-total"></span></p>
+      <p id="reader-meta"><span id="reader-ayah-total"></span><span class="reader-meta-dot" aria-hidden="true">•</span><span id="reader-juz-hizb"></span></p>
     </div>
     <div class="reader-bar-left">
+      <button class="icon-btn" id="reader-font-btn" aria-label="حجم الخط" title="حجم الخط">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 19 9.5 5h2l6 14"/><path d="M5.8 14h9.4"/><path d="M18.5 8v5M16 10.5h5"/></svg>
+      </button>
+      <button class="icon-btn" id="reader-theme-btn" aria-label="المظهر" title="المظهر">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a7 7 0 1 0 0 14h1.2a2.3 2.3 0 0 0 0-4.6H12a1.8 1.8 0 1 1 0-3.6h1.5A4.5 4.5 0 0 0 18 4.3 6.9 6.9 0 0 0 12 3Z"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="13" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+      </button>
       <button class="icon-btn" id="reader-bookmark" aria-label="حفظ علامة" title="حفظ علامة">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4-6 4v-17Z"/></svg>
       </button>

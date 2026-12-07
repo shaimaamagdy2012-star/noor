@@ -1639,6 +1639,7 @@ svg { display: block; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.reader-meta-dot { margin: 0 5px; opacity: 0.65; }
 .reader-ayah-pill {
   flex: none;
   min-width: 38px;
