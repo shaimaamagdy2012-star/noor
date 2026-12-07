@@ -136,7 +136,6 @@ const state = {
     display: ['current', 'day', 'night'].includes(store.get('readerDisplay'))
       ? store.get('readerDisplay')
       : 'current',
-    brightness: clamp(+store.get('readerBrightness', 100) || 100, 35, 100),
     controlsHidden: false,
     hudTimer: null,
     flipLock: false,
@@ -1052,18 +1051,6 @@ function showMushafHud(text) {
   }, 1350);
 }
 
-function applyReaderBrightness(val) {
-  const b = clamp(+val || 100, 35, 100);
-  state.reader.brightness = b;
-  store.set('readerBrightness', b);
-  const dim = ((100 - b) / 100) * 0.72;
-  if (els.reader) els.reader.style.setProperty('--reader-dim', dim.toFixed(3));
-  const slider = $('#reader-brightness');
-  if (slider && +slider.value !== b) slider.value = String(b);
-  const label = $('#brightness-value');
-  if (label) label.textContent = `${ar(b)}٪`;
-}
-
 function setReaderControlsHidden(hidden) {
   state.reader.controlsHidden = !!hidden;
   if (!els.reader) return;
@@ -1150,7 +1137,6 @@ function showReaderShell() {
   document.body.style.overflow = 'hidden';
   applyQuranSize();
   applyReaderDisplay(state.reader.display, { silent: true });
-  applyReaderBrightness(state.reader.brightness);
   setReaderControlsHidden(false);
 }
 
@@ -3828,58 +3814,15 @@ function bindEvents() {
   // القارئ
   $('#reader-back').addEventListener('click', closeReader);
   $('#reader-bookmark').addEventListener('click', toggleBookmark);
-  const gotoBm = $('#reader-goto-bookmark');
-  if (gotoBm) gotoBm.addEventListener('click', goToSavedBookmark);
-  const searchBtn = $('#reader-search-btn');
-  if (searchBtn) searchBtn.addEventListener('click', openQuranSearch);
-  const surahsBtn = $('#reader-index-surahs');
-  if (surahsBtn) surahsBtn.addEventListener('click', openSurahIndexSheet);
-  $('#reader-index').addEventListener('click', openQuranIndex);
   const juzBtn = $('#reader-juz-btn');
   if (juzBtn) juzBtn.addEventListener('click', openQuranIndex);
-  $('#reader-mushaf').addEventListener('click', () => setReaderMushaf(!state.reader.mushaf));
   $('#reader-prev-page').addEventListener('click', () => changePage(-1));
   $('#reader-next-page').addEventListener('click', () => changePage(1));
-  $('#reader-jump-page').addEventListener('click', openPageJump);
   const pagePill = $('#reader-page-pill');
   if (pagePill) pagePill.addEventListener('click', openPageJump);
   const barPageBtn = $('#reader-bar-page-btn');
   if (barPageBtn) barPageBtn.addEventListener('click', openPageJump);
 
-  $('#reader-font').addEventListener('click', () => {
-    const tools = $('#reader-tools');
-    tools.hidden = !tools.hidden;
-    $('#font-value').textContent = ar(state.reader.font);
-    applyReaderBrightness(state.reader.brightness);
-  });
-  const brightInput = $('#reader-brightness');
-  if (brightInput) {
-    brightInput.addEventListener('input', (e) => applyReaderBrightness(e.target.value));
-  }
-  $('#reader-theme').addEventListener('click', () => {
-    const tools = $('#reader-tools');
-    if (tools) tools.hidden = true;
-    openThemeSheet();
-  });
-  const displayOpts = $('#reader-display-opts');
-  if (displayOpts) {
-    displayOpts.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-reader-display]');
-      if (btn) applyReaderDisplay(btn.dataset.readerDisplay);
-    });
-  }
-  $('#font-plus').addEventListener('click', () => {
-    state.reader.font = clamp(state.reader.font + 2, 20, 48);
-    applyQuranSize();
-    $('#font-value').textContent = ar(state.reader.font);
-    store.set('readerFont', state.reader.font);
-  });
-  $('#font-minus').addEventListener('click', () => {
-    state.reader.font = clamp(state.reader.font - 2, 20, 48);
-    applyQuranSize();
-    $('#font-value').textContent = ar(state.reader.font);
-    store.set('readerFont', state.reader.font);
-  });
   $('#prev-surah').addEventListener('click', () => changeSurah(-1));
   $('#next-surah').addEventListener('click', () => changeSurah(1));
 
@@ -4114,12 +4057,11 @@ function init() {
   registerServiceWorker();
 
   store.del('readerNight');
+  store.del('readerBrightness');
   applyAppFont(state.appFont, { silent: true });
   applyQuranSize();
-  $('#font-value').textContent = ar(state.reader.font);
   applyReaderDisplay(state.reader.display, { silent: true });
   syncFilterChips();
-  applyReaderBrightness(state.reader.brightness);
 
   if (!isStandalone()) $('#btn-install').hidden = false;
 

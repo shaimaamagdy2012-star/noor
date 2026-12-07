@@ -1846,14 +1846,9 @@ svg { display: block; }
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(92px + var(--safe-bottom));
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--mushaf-bar-div);
-  transition: bottom 0.28s cubic-bezier(0.22, 0.8, 0.28, 1);
-}
-.reader.mushaf-mode.controls-hidden .player {
   bottom: 0;
   padding-bottom: calc(var(--safe-bottom) + 8px);
+  border-top: 1px solid var(--mushaf-bar-div);
 }
 .player-info {
   display: flex;
@@ -2485,7 +2480,7 @@ html[data-theme="light"] .theme-option { background: rgba(255, 255, 255, 0.65); 
 .reader.mushaf-mode .reader-end { display: none; }
 .reader.mushaf-mode .reader-scroll { padding-bottom: 0; }
 .reader.mushaf-mode .reader-paper {
-  padding: calc(var(--safe-top) + 54px) 8px calc(var(--safe-bottom) + 98px);
+  padding: calc(var(--safe-top) + 54px) 8px calc(var(--safe-bottom) + 18px);
   min-height: 100%;
   display: flex;
   flex-direction: column;
@@ -2571,18 +2566,18 @@ html[data-theme="light"] .theme-option { background: rgba(255, 255, 255, 0.65); 
 .mushaf-surah-head span {
   display: inline;
   font-family: "Amiri Quran", serif;
-  font-size: 1.02rem;
+  font-size: calc(var(--quran-size) * 0.85);
   font-weight: 400;
   line-height: 1.55;
   white-space: nowrap;
 }
-.mushaf-surah-head small { display: inline; margin: 0; font-size: 0.6rem; white-space: nowrap; }
+.mushaf-surah-head small { display: inline; margin: 0; font-size: calc(var(--quran-size) * 0.42); white-space: nowrap; }
 
 .mushaf-basmala {
   margin: 0 0 6px;
   text-align: center;
   font-family: "Amiri Quran", serif;
-  font-size: 1.16rem;
+  font-size: calc(var(--quran-size) * 0.9);
   line-height: 1.7;
   color: var(--mushaf-accent);
 }
