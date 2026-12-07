@@ -115,7 +115,8 @@ const state = {
   quranPromise: null,
   view: 'home',
   theme: store.get('theme', 'classic'),
-  filter: 'all',
+  appFont: clamp(+store.get('appFont', 100) || 100, 90, 125),
+  filter: ['all', 'juz', 'pages'].includes(store.get('quranFilter')) ? store.get('quranFilter') : 'all',
   query: '',
   tasbih: null,
   bookmarks: (() => {
@@ -132,6 +133,9 @@ const state = {
     page: 1,
     mushaf: store.get('readerMushaf', true) !== false,
     font: store.get('readerFont', 28),
+    display: ['current', 'day', 'night'].includes(store.get('readerDisplay'))
+      ? store.get('readerDisplay')
+      : 'current',
     brightness: clamp(+store.get('readerBrightness', 100) || 100, 35, 100),
     controlsHidden: false,
     hudTimer: null,
@@ -235,6 +239,89 @@ function openThemeSheet() {
       });
     }
   );
+}
+
+/* ---------------------------- حجم خط التطبيق ----------------------------- */
+
+function applyAppFont(scale, { silent = false } = {}) {
+  scale = Math.round(clamp(+scale || 100, 90, 125));
+  state.appFont = scale;
+  document.documentElement.style.fontSize = scale + '%';
+  document.documentElement.style.setProperty('--app-scale', String(scale / 100));
+  store.set('appFont', scale);
+  applyQuranSize();
+  const btn = $('#btn-font');
+  if (btn) {
+    btn.setAttribute('aria-label', `حجم الخط: ${ar(scale)}٪`);
+    btn.title = `حجم الخط: ${ar(scale)}٪`;
+  }
+  if (!silent) toast(`حجم خط التطبيق: ${ar(scale)}٪`);
+}
+
+function applyQuranSize() {
+  if (!els.reader) return;
+  const px = (state.reader.font * state.appFont) / 100;
+  els.reader.style.setProperty('--quran-size', px.toFixed(1) + 'px');
+}
+
+function openFontSheet() {
+  openSheet(
+    `<h3 id="sheet-title">حجم الخط</h3>
+     <p class="sub">اختر حجمًا مريحًا للقراءة. يُطبَّق على التطبيق كاملًا ويُحفظ تلقائيًا ليعود كما هو في كل مرة.</p>
+     <div class="font-preview" id="font-preview">
+       <span>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
+       <small>${ar(state.appFont)}٪</small>
+     </div>
+     <div class="font-controls">
+       <button class="btn ghost small" data-font-step="-5" aria-label="تصغير الخط">أ−</button>
+       <input id="app-font-range" type="range" min="90" max="125" step="5" value="${state.appFont}" aria-label="حجم خط التطبيق">
+       <button class="btn ghost small" data-font-step="5" aria-label="تكبير الخط">أ+</button>
+     </div>
+     <div class="sheet-actions">
+       <button class="btn ghost" id="app-font-reset">إعادة الضبط (١٠٠٪)</button>
+     </div>
+     <p class="tiny font-hint">يمكنك أيضًا تغيير حجم نص المصحف وحده من زر «أ» داخل القارئ، ويُحفظ اختيارك كذلك.</p>`,
+    (root) => {
+      const range = root.querySelector('#app-font-range');
+      const small = root.querySelector('#font-preview small');
+      const set = (value, silent) => {
+        applyAppFont(value, { silent });
+        range.value = state.appFont;
+        small.textContent = `${ar(state.appFont)}٪`;
+      };
+      range.addEventListener('input', () => set(range.value, true));
+      root.addEventListener('click', (e) => {
+        const step = e.target.closest('[data-font-step]');
+        if (step) {
+          set(state.appFont + +step.dataset.fontStep, true);
+          return;
+        }
+        if (e.target.closest('#app-font-reset')) set(100, true);
+      });
+    }
+  );
+}
+
+/* --------------------------- وضع قراءة المصحف ---------------------------- */
+
+const READER_DISPLAYS = [
+  { id: 'current', name: 'الوضع الحالي', desc: 'ألوان مظهر التطبيق المختار' },
+  { id: 'day', name: 'النهاري', desc: 'ورق فاتح صافٍ وواضح' },
+  { id: 'night', name: 'الليلي', desc: 'خلفية داكنة مريحة للعين' },
+];
+
+function applyReaderDisplay(id, { silent = false } = {}) {
+  if (!READER_DISPLAYS.some((d) => d.id === id)) id = 'current';
+  state.reader.display = id;
+  if (els.reader) {
+    els.reader.classList.toggle('display-day', id === 'day');
+    els.reader.classList.toggle('display-night', id === 'night');
+  }
+  store.set('readerDisplay', id);
+  $$('#reader-display-opts [data-reader-display]').forEach((b) => {
+    b.classList.toggle('on', b.dataset.readerDisplay === id);
+  });
+  if (!silent) toast(`وضع القراءة: ${READER_DISPLAYS.find((d) => d.id === id).name}`);
 }
 
 /* ------------------------------- التوست ---------------------------------- */
@@ -419,8 +506,11 @@ function buildQuranIndex() {
   });
   state.quranFlat = flat;
   state.pageIndex = {};
+  state.pageSurahs = {};
   flat.forEach((item, idx) => {
     if (state.pageIndex[item.p] === undefined) state.pageIndex[item.p] = idx;
+    const set = state.pageSurahs[item.p] || (state.pageSurahs[item.p] = []);
+    if (!set.includes(item.s)) set.push(item.s);
   });
 }
 
@@ -431,7 +521,7 @@ function onQuranReady() {
   renderHome();
   renderLastRead();
   renderBookmarks();
-  $('#quran-count').textContent = `${ar(state.quran.surahs.length)} سورة`;
+  updateQuranListChrome();
   scheduleDailyMessage();
 }
 
@@ -499,15 +589,10 @@ function buildSurahRowsFragment(items) {
     btn.innerHTML = `
       <span class="surah-idx-num">${ar(s.n)}</span>
       <span class="surah-idx-body">
-        <span class="surah-idx-right">
-          <span class="surah-idx-name">${escapeHtml(title)}</span>
+        <span class="surah-idx-name">${escapeHtml(title)}</span>
+        <span class="surah-idx-meta">
           <span class="surah-idx-en">${escapeHtml(s.type)} • ${escapeHtml(s.en)}</span>
-        </span>
-        <span class="surah-idx-left">
-          <span class="surah-idx-ayahs">
-            <span>آياتها</span>
-            <b>${ar(s.ayahs.length)}</b>
-          </span>
+          <span class="surah-idx-ayahs"><span>آياتها</span><b>${ar(s.ayahs.length)}</b></span>
           <span class="surah-idx-type-icon" title="${escapeHtml(s.type)}">${s.type === 'مكية' ? ICON_KAABA : ICON_MADINA_DOME}</span>
         </span>
       </span>
@@ -517,14 +602,56 @@ function buildSurahRowsFragment(items) {
   return frag;
 }
 
+function syncFilterChips() {
+  const wrap = $('#surah-filters');
+  if (!wrap) return;
+  $$('.chip', wrap).forEach((c) => {
+    const on = c.dataset.filter === state.filter;
+    c.classList.toggle('active', on);
+    c.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+}
+
+function updateQuranListChrome() {
+  const count = $('#quran-count');
+  const num = $('#idx-head-num');
+  const title = $('#idx-head-title');
+  const page = $('#idx-head-page');
+  if (state.filter === 'juz') {
+    if (count) count.textContent = '٣٠ جزءًا';
+    if (num) num.textContent = 'الجزء';
+    if (title) title.textContent = 'فهرس الأجزاء الثلاثين';
+    if (page) page.textContent = 'يبدأ صفحة';
+  } else if (state.filter === 'pages') {
+    if (count) count.textContent = '٦٠٤ صفحات';
+    if (num) num.textContent = 'الصفحة';
+    if (title) title.textContent = 'فهرس الصفحات — السورة';
+    if (page) page.textContent = 'الجزء';
+  } else {
+    if (count) count.textContent = '١١٤ سورة';
+    if (num) num.textContent = 'رقمها';
+    if (title) title.textContent = 'الفهرس — السورة والآيات';
+    if (page) page.textContent = 'الصفحة';
+  }
+}
+
 function renderSurahList() {
   const list = $('#surah-list');
   if (!list || !state.quran) return;
+  updateQuranListChrome();
+  if (state.filter === 'juz') return renderJuzList(list);
+  if (state.filter === 'pages') return renderPageList(list);
+  renderAllSurahs(list);
+}
 
+function emptyQuranList(list) {
+  list.innerHTML = `<div class="empty-state"><b>لا توجد نتائج</b><span class="tiny">جرّب اسمًا آخر أو رقمًا مختلفًا.</span></div>`;
+}
+
+function renderAllSurahs(list) {
   const q = normalizeArabic(state.query).toLowerCase();
   const qNum = toLatinDigits(state.query).replace(/\D/g, '');
   const items = state.quran.surahs.filter((s) => {
-    if (state.filter !== 'all' && s.type !== state.filter) return false;
     if (!q && !qNum) return true;
     if (qNum && String(s.n) === qNum) return true;
     if (q && normalizeArabic(s.name).includes(q)) return true;
@@ -533,13 +660,90 @@ function renderSurahList() {
     return false;
   });
 
-  if (!items.length) {
-    list.innerHTML = `<div class="empty-state"><b>لا توجد نتائج</b><span class="tiny">جرّب اسمًا آخر أو رقمًا مختلفًا.</span></div>`;
-    return;
-  }
+  if (!items.length) return emptyQuranList(list);
 
   list.innerHTML = '';
   list.appendChild(buildSurahRowsFragment(items));
+}
+
+function buildIndexRowsFragment(rows) {
+  const frag = document.createDocumentFragment();
+  rows.forEach((row) => {
+    const btn = document.createElement('button');
+    btn.className = 'surah-row quran-idx-row';
+    btn.dataset.page = row.page;
+    btn.innerHTML = `
+      <span class="surah-idx-num">${ar(row.num)}</span>
+      <span class="surah-idx-body">
+        <span class="surah-idx-name">${escapeHtml(row.title)}</span>
+        <span class="surah-idx-en">${escapeHtml(row.sub)}</span>
+      </span>
+      <span class="surah-idx-page">${ar(row.side)}</span>`;
+    frag.appendChild(btn);
+  });
+  return frag;
+}
+
+function renderJuzList(list) {
+  if (!state.quranMeta) return emptyQuranList(list);
+  const q = normalizeArabic(state.query).toLowerCase();
+  const qNum = toLatinDigits(state.query).replace(/\D/g, '');
+  const juzs = state.quranMeta.juzs.filter((j) => {
+    if (!q && !qNum) return true;
+    const suName = surahTitle(j.s);
+    if (qNum && String(j.j) === qNum) return true;
+    if (q && normalizeArabic(j.name || '').includes(q)) return true;
+    if (q && normalizeArabic(suName).includes(q)) return true;
+    return false;
+  });
+
+  if (!juzs.length) return emptyQuranList(list);
+
+  list.innerHTML = '';
+  list.appendChild(
+    buildIndexRowsFragment(
+      juzs.map((j) => ({
+        num: j.j,
+        title: juzLabelText(j.j),
+        sub: `يبدأ من ${surahTitle(j.s)} — الآية ${ar(j.a || 1)}`,
+        side: j.p,
+        page: j.p,
+      }))
+    )
+  );
+}
+
+function renderPageList(list) {
+  if (!state.quranMeta) return emptyQuranList(list);
+  const q = normalizeArabic(state.query).toLowerCase();
+  const qNum = toLatinDigits(state.query).replace(/\D/g, '');
+  const pages = state.quranMeta.pages.filter((pg) => {
+    if (!q && !qNum) return true;
+    if (qNum && String(pg.p).includes(qNum)) return true;
+    if (q) {
+      const ids = state.pageSurahs[pg.p] || [pg.s];
+      return ids.some((s) => normalizeArabic(surahTitle(s)).includes(q));
+    }
+    return false;
+  });
+
+  if (!pages.length) return emptyQuranList(list);
+
+  list.innerHTML = '';
+  list.appendChild(
+    buildIndexRowsFragment(
+      pages.map((pg) => {
+        const ids = state.pageSurahs[pg.p] || [pg.s];
+        return {
+          num: pg.p,
+          title: ids.map((s) => surahShort(s)).join(' • '),
+          sub: `صفحة ${ar(pg.p)} — ${juzLabelText(pg.j)}`,
+          side: pg.j,
+          page: pg.p,
+        };
+      })
+    )
+  );
 }
 
 function renderHomeVerse() {
@@ -948,7 +1152,8 @@ function showReaderShell() {
   els.reader.classList.add('open');
   els.reader.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
-  els.reader.style.setProperty('--quran-size', state.reader.font + 'px');
+  applyQuranSize();
+  applyReaderDisplay(state.reader.display, { silent: true });
   applyReaderBrightness(state.reader.brightness);
   setReaderControlsHidden(false);
 }
@@ -1067,7 +1272,9 @@ function buildMushafPageHtml(p, { includeIds = true } = {}) {
   const parts = [
     `<div class="mushaf-page" data-page="${p}">`,
     ribbonHtml(bookmarkInPage(p)),
-    `<div class="mushaf-page-head"><span class="surah-name-ar">${escapeHtml(firstSurahTitle)}</span><span>${juzLabelText(juz)} • ${hizbLabel}</span><span>${ar(p)}</span></div>`,
+    `<i class="mushaf-corner tl" aria-hidden="true"></i><i class="mushaf-corner tr" aria-hidden="true"></i>`,
+    `<i class="mushaf-corner bl" aria-hidden="true"></i><i class="mushaf-corner br" aria-hidden="true"></i>`,
+    `<div class="mushaf-page-head"><span class="mp-head-side">${juzLabelText(juz)} • ${hizbLabel}</span><span class="surah-name-ar">${escapeHtml(firstSurahTitle)}</span><span class="mp-head-side">${ar(p)}</span></div>`,
   ];
   items.forEach((item) => {
     if (item.a === 1) {
@@ -1084,7 +1291,7 @@ function buildMushafPageHtml(p, { includeIds = true } = {}) {
       `<span class="ayah"${idAttr} data-s="${item.s}" data-a="${item.a}">${formatQuranText(item.text)} ${ayahNumHtml(item.a)}</span> `
     );
   });
-  parts.push(`<div class="mushaf-page-foot"><span>﴿ ${ar(p)} ﴾</span></div>`);
+  parts.push(`<div class="mushaf-page-foot"><span class="mushaf-medallion">﴿ ${ar(p)} ﴾</span></div>`);
   parts.push('</div>');
   return parts.join('');
 }
@@ -1796,12 +2003,21 @@ function audioUrl(s, a) {
 
 function setPlayIcon(playing) {
   if (!els.playIcon || !els.pauseIcon) return;
-  els.playIcon.hidden = playing;
-  els.pauseIcon.hidden = !playing;
+  // style.display أكثر موثوقية من خاصية hidden مع عناصر SVG في سفاري
+  els.playIcon.removeAttribute('hidden');
+  els.pauseIcon.removeAttribute('hidden');
+  els.playIcon.style.display = playing ? 'none' : 'block';
+  els.pauseIcon.style.display = playing ? 'block' : 'none';
   const btn = $('#player-toggle');
-  if (btn) btn.setAttribute('aria-label', playing ? 'إيقاف مؤقت' : 'تشغيل');
+  if (btn) {
+    btn.setAttribute('aria-label', playing ? 'إيقاف مؤقت' : 'تشغيل');
+    btn.classList.toggle('playing', playing);
+  }
   const topBtn = $('#reader-audio-btn');
-  if (topBtn) topBtn.classList.toggle('on', playing);
+  if (topBtn) {
+    topBtn.classList.toggle('on', playing);
+    topBtn.setAttribute('aria-label', playing ? 'إيقاف التلاوة' : 'تشغيل التلاوة');
+  }
 }
 
 function markActiveAyah(s, a, scroll = false) {
@@ -1911,6 +2127,17 @@ function stopAudio() {
   if (els.player) els.player.hidden = true;
   if (els.readerScroll) els.readerScroll.classList.remove('has-player');
 }
+
+// مزامنة أيقونة التشغيل/الإيقاف مع حالة الصوت الفعلية (حتى عند مقاطعة النظام أو مكالمة)
+audioEl.addEventListener('play', () => {
+  state.audio.playing = true;
+  setPlayIcon(true);
+});
+audioEl.addEventListener('pause', () => {
+  if (audioEl.ended) return;
+  state.audio.playing = false;
+  setPlayIcon(false);
+});
 
 audioEl.addEventListener('ended', () => {
   const su = state.quran && state.quran.surahs[state.audio.surah - 1];
@@ -3513,6 +3740,7 @@ function bindEvents() {
   window.addEventListener('hashchange', route);
 
   $('#btn-theme').addEventListener('click', openThemeSheet);
+  $('#btn-font').addEventListener('click', openFontSheet);
 
   // المصحف
   $('#surah-search').addEventListener('input', (e) => {
@@ -3530,14 +3758,16 @@ function bindEvents() {
     const chip = e.target.closest('.chip');
     if (!chip) return;
     state.filter = chip.dataset.filter;
-    $$('.chip', $('#surah-filters')).forEach((c) => {
-      const on = c === chip;
-      c.classList.toggle('active', on);
-      c.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
+    store.set('quranFilter', state.filter);
+    syncFilterChips();
     renderSurahList();
   });
   $('#surah-list').addEventListener('click', (e) => {
+    const pageRow = e.target.closest('.quran-idx-row');
+    if (pageRow) {
+      openPage(+pageRow.dataset.page);
+      return;
+    }
     const row = e.target.closest('.surah-row');
     if (!row) return;
     openSurah(+row.dataset.surah, 1);
@@ -3636,15 +3866,22 @@ function bindEvents() {
     if (tools) tools.hidden = true;
     openThemeSheet();
   });
+  const displayOpts = $('#reader-display-opts');
+  if (displayOpts) {
+    displayOpts.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-reader-display]');
+      if (btn) applyReaderDisplay(btn.dataset.readerDisplay);
+    });
+  }
   $('#font-plus').addEventListener('click', () => {
     state.reader.font = clamp(state.reader.font + 2, 20, 48);
-    els.reader.style.setProperty('--quran-size', state.reader.font + 'px');
+    applyQuranSize();
     $('#font-value').textContent = ar(state.reader.font);
     store.set('readerFont', state.reader.font);
   });
   $('#font-minus').addEventListener('click', () => {
     state.reader.font = clamp(state.reader.font - 2, 20, 48);
-    els.reader.style.setProperty('--quran-size', state.reader.font + 'px');
+    applyQuranSize();
     $('#font-value').textContent = ar(state.reader.font);
     store.set('readerFont', state.reader.font);
   });
@@ -3882,8 +4119,11 @@ function init() {
   registerServiceWorker();
 
   store.del('readerNight');
-  els.reader.style.setProperty('--quran-size', state.reader.font + 'px');
+  applyAppFont(state.appFont, { silent: true });
+  applyQuranSize();
   $('#font-value').textContent = ar(state.reader.font);
+  applyReaderDisplay(state.reader.display, { silent: true });
+  syncFilterChips();
   applyReaderBrightness(state.reader.brightness);
 
   if (!isStandalone()) $('#btn-install').hidden = false;

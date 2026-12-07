@@ -10,6 +10,12 @@ try {
   if (['classic', 'night', 'light', 'glass'].indexOf(savedTheme) < 0) savedTheme = 'classic';
   document.documentElement.dataset.theme = savedTheme;
 } catch (e) { document.documentElement.dataset.theme = 'classic'; }
+try {
+  var savedFont = parseInt(JSON.parse(localStorage.getItem('noor:appFont')), 10);
+  if (!(savedFont >= 90 && savedFont <= 125)) savedFont = 100;
+  document.documentElement.style.fontSize = savedFont + '%';
+  document.documentElement.style.setProperty('--app-scale', String(savedFont / 100));
+} catch (e) {}
 </script>
 <meta name="description" content="تطبيق إسلامي أوفلاين: المصحف الشريف كاملًا، مواقيت الصلاة والأذان، الأذكار، بوصلة القبلة، والتسابيح الإلكترونية.">
 <meta name="theme-color" content="#08281f">
@@ -63,6 +69,9 @@ try {
     </div>
     <div class="topbar-actions">
       <span class="net-pill" id="net-pill" hidden>بِدُونِ اتِّصَال</span>
+      <button class="icon-btn" id="btn-font" aria-label="حجم الخط" title="حجم الخط">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 19 9.5 5h2l6 14"/><path d="M5.8 14h9.4"/><path d="M18.5 8v5M16 10.5h5"/></svg>
+      </button>
       <button class="icon-btn" id="btn-theme" aria-label="تغيير المظهر" title="تغيير المظهر">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a7 7 0 1 0 0 14h1.2a2.3 2.3 0 0 0 0-4.6H12a1.8 1.8 0 1 1 0-3.6h1.5A4.5 4.5 0 0 0 18 4.3 6.9 6.9 0 0 0 12 3Z"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="13" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
       </button>
@@ -203,21 +212,21 @@ try {
 
       <div class="searchbar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-        <input type="search" id="surah-search" placeholder="ابحث باسم السورة أو رقمها…" autocomplete="off" inputmode="search">
+        <input type="search" id="surah-search" placeholder="ابحث باسم السورة أو رقمها أو الصفحة…" autocomplete="off" inputmode="search">
         <button class="clear-btn" id="search-clear" aria-label="مسح البحث" hidden>×</button>
       </div>
 
-      <div class="chips" id="surah-filters" role="tablist" aria-label="تصفية السور">
+      <div class="chips" id="surah-filters" role="tablist" aria-label="تصفح المصحف">
         <button class="chip active" data-filter="all" role="tab" aria-selected="true">الكل</button>
-        <button class="chip" data-filter="مكية" role="tab" aria-selected="false">مكية</button>
-        <button class="chip" data-filter="مدنية" role="tab" aria-selected="false">مدنية</button>
+        <button class="chip" data-filter="juz" role="tab" aria-selected="false">الأجزاء</button>
+        <button class="chip" data-filter="pages" role="tab" aria-selected="false">الصفحات</button>
       </div>
 
       <div class="surah-index-card">
         <div class="surah-index-head" aria-hidden="true">
-          <span class="idx-col-num">رقمها</span>
-          <span class="idx-col-title">الفهرس — السورة والآيات</span>
-          <span class="idx-col-page">الصفحة</span>
+          <span class="idx-col-num" id="idx-head-num">رقمها</span>
+          <span class="idx-col-title" id="idx-head-title">الفهرس — السورة والآيات</span>
+          <span class="idx-col-page" id="idx-head-page">الصفحة</span>
         </div>
         <div class="surah-list" id="surah-list">
           <div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div>
@@ -651,6 +660,14 @@ try {
         <button class="btn ghost small" id="font-minus">أ−</button>
         <b id="font-value">٣٠</b>
         <button class="btn ghost small" id="font-plus">أ+</button>
+      </div>
+    </div>
+    <div class="reader-tools-row">
+      <span class="tools-label">وضع القراءة</span>
+      <div class="tools-font-btns" id="reader-display-opts">
+        <button class="btn ghost small" data-reader-display="current">الحالي</button>
+        <button class="btn ghost small" data-reader-display="day">نهاري</button>
+        <button class="btn ghost small" data-reader-display="night">ليلي</button>
       </div>
     </div>
     <div class="reader-tools-row">

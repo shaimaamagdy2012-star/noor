@@ -106,7 +106,10 @@ svg { display: block; }
   border-bottom: 1px solid rgba(212, 175, 55, 0.14);
 }
 
-.brand { display: flex; align-items: center; gap: 11px; }
+.brand { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1 1 auto; }
+.brand-mark { flex: none; }
+.brand-text { min-width: 0; }
+.brand-text h1, .brand-text p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .brand-mark {
   width: 42px;
@@ -134,7 +137,7 @@ svg { display: block; }
   color: var(--muted);
 }
 
-.topbar-actions { display: flex; align-items: center; gap: 8px; }
+.topbar-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 
 .net-pill {
   font-size: 0.68rem;
@@ -592,20 +595,22 @@ svg { display: block; }
 
 .surah-idx-body {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 7px 13px 7px 11px;
+  justify-content: center;
+  gap: 1px;
+  padding: 7px 10px;
   background: #fbf5e6;
   min-width: 0;
+  text-align: center;
 }
 
-.surah-idx-right {
-  flex: 1;
-  min-width: 0;
+.surah-idx-meta {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .surah-idx-name {
@@ -624,19 +629,11 @@ svg { display: block; }
   font-family: "Cairo", sans-serif;
 }
 
-.surah-idx-left {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
 .surah-idx-ayahs {
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  align-items: baseline;
   justify-content: center;
-  min-width: 38px;
+  gap: 4px;
   line-height: 1.2;
   color: #2f2b22;
 }
@@ -652,15 +649,15 @@ svg { display: block; }
 }
 
 .surah-idx-type-icon {
-  width: 30px;
-  height: 30px;
+  width: 22px;
+  height: 22px;
   flex: none;
   display: grid;
   place-items: center;
 }
 .surah-idx-type-icon svg {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
 }
 
 .quran-verify {
@@ -2498,8 +2495,11 @@ html[data-theme="light"] .theme-option { background: rgba(255, 255, 255, 0.65); 
 .mushaf-page {
   position: relative;
   width: 100%;
-  margin: 0 auto;
-  padding: 24px 13px 16px;
+  max-width: 640px;
+  margin: 8px auto;
+  /* يتوسط الصفحة رأسيًا عندما تكون قصيرة، ويبقى التمرير سليمًا عندما تطول */
+  margin-block: auto;
+  padding: 24px 15px 16px;
   border: 1px solid var(--mushaf-border);
   border-radius: 8px;
   background: var(--mushaf-page-bg);
@@ -2510,9 +2510,25 @@ html[data-theme="light"] .theme-option { background: rgba(255, 255, 255, 0.65); 
   touch-action: pan-y;
 }
 
+/* زخارف الأركان الأربعة لصفحة المصحف */
+.mushaf-corner {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--mushaf-border);
+  opacity: 0.7;
+  pointer-events: none;
+  z-index: 1;
+}
+.mushaf-corner.tl { top: 5px; left: 5px; border-width: 2px 0 0 2px; border-radius: 4px 0 0 0; }
+.mushaf-corner.tr { top: 5px; right: 5px; border-width: 2px 2px 0 0; border-radius: 0 4px 0 0; }
+.mushaf-corner.bl { bottom: 5px; left: 5px; border-width: 0 0 2px 2px; border-radius: 0 0 0 4px; }
+.mushaf-corner.br { bottom: 5px; right: 5px; border-width: 0 2px 2px 0; border-radius: 0 0 4px 0; }
+
+/* رأس الصفحة: اسم السورة في المنتصف والجزء والصفحة على الجانبين */
 .mushaf-page-head {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   margin: 0 0 10px;
@@ -2522,11 +2538,19 @@ html[data-theme="light"] .theme-option { background: rgba(255, 255, 255, 0.65); 
   font-weight: 600;
   color: var(--mushaf-accent);
 }
+.mushaf-page-head .mp-head-side {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.mushaf-page-head .mp-head-side:first-child { text-align: right; }
+.mushaf-page-head .mp-head-side:last-child { text-align: left; }
 .mushaf-page-head .surah-name-ar {
+  text-align: center;
   font-family: "Amiri Quran", "Cairo", sans-serif;
   font-size: 0.86rem;
   font-weight: 400;
   line-height: 1.45;
+  white-space: nowrap;
 }
 
 .mushaf-surah-head {
@@ -2569,6 +2593,20 @@ html[data-theme="light"] .theme-option { background: rgba(255, 255, 255, 0.65); 
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--mushaf-accent);
+}
+.mushaf-medallion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 30px;
+  padding: 0 13px;
+  border: 1px solid var(--mushaf-border);
+  border-radius: 999px;
+  background: var(--mushaf-pill-bg);
+  color: var(--mushaf-accent);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
 }
 .mushaf-page .ayahs {
   font-size: var(--quran-size);
@@ -2865,4 +2903,96 @@ html[data-theme="light"] .index-page { background: rgba(255, 255, 255, 0.65); bo
   .mushaf-action-btn { font-size: 0.72rem; padding: 0 6px; }
   .mushaf-tab-btn { font-size: 0.78rem; }
   .reader-juz-btn { max-width: 88px; font-size: 0.76rem; }
+}
+
+/* ===================== نافذة حجم خط التطبيق ===================== */
+.font-preview {
+  margin: 16px 0;
+  padding: 18px 14px;
+  border: 1px solid var(--mushaf-border);
+  border-radius: 16px;
+  background: var(--mushaf-pill-bg);
+  text-align: center;
+  font-family: "Amiri Quran", serif;
+  font-size: 1.25rem;
+  line-height: 1.9;
+  color: var(--cream);
+}
+.font-preview small {
+  display: block;
+  margin-top: 6px;
+  font-family: "Cairo", sans-serif;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.font-controls { display: flex; align-items: center; gap: 12px; }
+.font-controls input[type="range"] { flex: 1; accent-color: var(--gold); min-width: 0; }
+.font-hint { margin-top: 12px; text-align: center; }
+
+/* ===================== أوضاع قراءة المصحف ===================== */
+.tools-font-btns .btn.on {
+  background: var(--mushaf-pill-bg);
+  border-color: var(--gold);
+  color: var(--mushaf-accent);
+  font-weight: 700;
+}
+
+/* الوضع النهاري فوق أي مظهر */
+.reader.display-day {
+  --paper: #fbf7ee;
+  --paper-ink: #1f211a;
+  --ink: #33322b;
+  --muted: #6f6d63;
+  --gold: #a8862f;
+  --gold-soft: #87681b;
+  --gold-light: #6f5514;
+  --gold-deep: #7a5c16;
+  --cream: #2b2a24;
+  --mushaf-page-bg:
+    radial-gradient(ellipse at 50% 45%, rgba(255, 253, 248, 0.65), rgba(238, 226, 200, 0.28)),
+    linear-gradient(180deg, rgba(168, 134, 47, 0.05), rgba(168, 134, 47, 0.015) 48%, rgba(168, 134, 47, 0.05));
+  --mushaf-border: rgba(168, 134, 47, 0.45);
+  --mushaf-border-inner: rgba(168, 134, 47, 0.3);
+  --mushaf-accent: #7a5c16;
+  --mushaf-bar-bg: rgba(252, 248, 240, 0.92);
+  --mushaf-bar-ink: #2b2a24;
+  --mushaf-bar-border: rgba(168, 134, 47, 0.28);
+  --mushaf-bar-div: rgba(168, 134, 47, 0.2);
+  --mushaf-pill-bg: rgba(168, 134, 47, 0.14);
+  --mushaf-popover-bg: rgba(252, 248, 240, 0.97);
+  --mushaf-hud-bg: rgba(43, 42, 36, 0.88);
+  --mushaf-hud-ink: #fbf7ee;
+  --mushaf-jalalah: #a92820;
+  --mushaf-rosette: #6e5214;
+  --mushaf-rosette-num: #2b2009;
+}
+
+/* الوضع الليلي فوق أي مظهر */
+.reader.display-night {
+  --paper: #070d17;
+  --paper-ink: #ede5d3;
+  --ink: #e6dfd0;
+  --muted: #9aa6b6;
+  --gold: #d9b45a;
+  --gold-soft: #ecd79a;
+  --gold-light: #f6e7bb;
+  --gold-deep: #b08f3d;
+  --cream: #f3ecdb;
+  --mushaf-page-bg:
+    radial-gradient(ellipse at 50% 40%, rgba(22, 35, 60, 0.36), rgba(4, 7, 13, 0.5)),
+    linear-gradient(180deg, rgba(217, 180, 90, 0.04), rgba(0, 0, 0, 0.14) 50%, rgba(217, 180, 90, 0.04));
+  --mushaf-border: rgba(217, 180, 90, 0.36);
+  --mushaf-border-inner: rgba(217, 180, 90, 0.2);
+  --mushaf-accent: #ecd79a;
+  --mushaf-bar-bg: rgba(4, 7, 13, 0.9);
+  --mushaf-bar-ink: #f3ecdb;
+  --mushaf-bar-border: rgba(217, 180, 90, 0.2);
+  --mushaf-bar-div: rgba(217, 180, 90, 0.14);
+  --mushaf-pill-bg: rgba(217, 180, 90, 0.14);
+  --mushaf-popover-bg: rgba(10, 17, 29, 0.96);
+  --mushaf-hud-bg: rgba(7, 12, 21, 0.9);
+  --mushaf-hud-ink: #f3ecdb;
+  --mushaf-jalalah: #ef8a80;
+  --mushaf-rosette: #d9b45a;
+  --mushaf-rosette-num: #f6e7bb;
 }
