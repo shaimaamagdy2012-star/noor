@@ -535,32 +535,27 @@ svg { display: block; }
 }
 
 .surah-index-card {
-  /* تثبيت ألوان القائمة الداكنة مهما كان مظهر التطبيق */
-  --cream: #f7f2e4;
-  --muted: #a4b6ab;
-  --gold: #d4af37;
-  --gold-soft: #e8cf8a;
-  --gold-deep: #a8852a;
-  border: 1px solid rgba(212, 175, 55, 0.32);
+  /* قائمة السور تتبع مظهر التطبيق المختار تلقائيًا */
+  border: 1px solid var(--mushaf-border);
   border-radius: 16px;
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(7, 39, 29, 0.92), rgba(3, 21, 15, 0.96));
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+  background: var(--mushaf-page-bg);
+  box-shadow: var(--shadow);
 }
 
 .surah-index-head {
   display: grid;
   grid-template-columns: 50px 1fr 54px;
   align-items: center;
-  background: rgba(2, 14, 10, 0.88);
-  color: #f4efe3;
-  border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+  background: var(--mushaf-bar-bg);
+  color: var(--mushaf-bar-ink);
+  border-bottom: 1px solid var(--mushaf-border);
   font-size: 0.76rem;
   font-weight: 700;
   text-align: center;
   padding: 9px 0;
 }
-.surah-index-head .idx-col-title { font-size: 0.88rem; color: #f6e7bb; }
+.surah-index-head .idx-col-title { font-size: 0.88rem; color: var(--mushaf-accent); }
 
 .surah-list { display: flex; flex-direction: column; }
 
@@ -572,28 +567,28 @@ svg { display: block; }
   min-height: 62px;
   padding: 0;
   text-align: right;
-  color: var(--cream);
+  color: var(--paper-ink);
   background: transparent;
   border: 0;
-  border-bottom: 1px solid rgba(212, 175, 55, 0.12);
+  border-bottom: 1px solid var(--mushaf-border-inner);
   border-radius: 0;
   -webkit-tap-highlight-color: transparent;
   transition: filter 0.14s ease;
 }
 .surah-row:last-child { border-bottom: 0; }
-.surah-row:nth-child(even) .surah-idx-body { background: rgba(255, 255, 255, 0.025); }
-.surah-row:active { filter: brightness(1.18); }
+.surah-row:nth-child(even) .surah-idx-body { background: var(--mushaf-pill-bg); }
+.surah-row:active { filter: brightness(1.12); }
 
 .surah-idx-num,
 .surah-idx-page {
   display: grid;
   place-items: center;
-  background: rgba(2, 14, 10, 0.55);
-  color: var(--gold-soft);
+  background: var(--mushaf-bar-bg);
+  color: var(--mushaf-accent);
   font-size: 0.92rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  border-bottom: 1px solid rgba(212, 175, 55, 0.12);
+  border-bottom: 1px solid var(--mushaf-border-inner);
   padding: 4px 2px;
 }
 .surah-row:last-child .surah-idx-num,
@@ -606,7 +601,7 @@ svg { display: block; }
   justify-content: center;
   gap: 1px;
   padding: 7px 12px;
-  background: rgba(255, 255, 255, 0.02);
+  background: transparent;
   min-width: 0;
   text-align: right;
 }
@@ -625,7 +620,7 @@ svg { display: block; }
   font-size: clamp(1.22rem, 4.8vw, 1.48rem);
   line-height: 1.72;
   padding: 2px 0;
-  color: var(--cream);
+  color: var(--paper-ink);
   font-weight: 400;
 }
 
@@ -641,7 +636,7 @@ svg { display: block; }
   justify-content: center;
   gap: 4px;
   line-height: 1.2;
-  color: var(--gold-soft);
+  color: var(--mushaf-accent);
 }
 .surah-idx-ayahs span {
   font-size: 0.67rem;
@@ -651,32 +646,18 @@ svg { display: block; }
   font-size: 0.84rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--gold-soft);
+  color: var(--mushaf-accent);
 }
 
 .surah-idx-count {
   padding: 1px 8px;
   border-radius: 999px;
-  border: 1px solid rgba(212, 175, 55, 0.35);
-  background: rgba(212, 175, 55, 0.1);
-  color: var(--gold-soft);
+  border: 1px solid var(--mushaf-border);
+  background: var(--mushaf-pill-bg);
+  color: var(--mushaf-accent);
   font-size: 0.64rem;
   font-weight: 700;
   white-space: nowrap;
-}
-
-.surah-idx-type-icon {
-  width: 22px;
-  height: 22px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-}
-.surah-idx-type-icon svg {
-  width: 22px;
-  height: 22px;
 }
 
 .quran-verify {

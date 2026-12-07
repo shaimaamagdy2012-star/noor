@@ -544,25 +544,6 @@ function showQuranError(err) {
   console.warn('Quran load failed:', err);
 }
 
-const ICON_KAABA = `<svg viewBox="0 0 36 36" aria-hidden="true">
-  <polygon points="18,4 31,10 18,16 5,10" fill="#2d2b28" stroke="#111" stroke-width="0.9"/>
-  <polygon points="5,10 18,16 18,32 5,26" fill="#181715"/>
-  <polygon points="31,10 18,16 18,32 31,26" fill="#0d0d0c"/>
-  <polygon points="5,14.5 18,20.5 31,14.5 31,17 18,23 5,17" fill="#d4af37"/>
-  <rect x="21.5" y="21" width="3" height="5.5" transform="skewY(-24)" fill="#d4af37" opacity="0.9"/>
-</svg>`;
-
-const ICON_MADINA_DOME = `<svg viewBox="0 0 36 36" aria-hidden="true">
-  <path d="M9 22c0-7.2 4-12.5 9-14.5 5 2 9 7.3 9 14.5Z" fill="#2e8b3d" stroke="#1d5f28" stroke-width="0.9"/>
-  <path d="M18 4.2v3.3M16.8 5.4h2.4" stroke="#b99333" stroke-width="1.4" stroke-linecap="round"/>
-  <polygon points="5,23 18,27 31,23 31,30 18,34 5,30" fill="#e9e4d8" stroke="#c3bba8" stroke-width="0.7"/>
-  <polygon points="18,27 31,23 31,30 18,34" fill="#d6d0c1"/>
-  <rect x="8.5" y="25.5" width="2.2" height="3.2" rx="1" fill="#4f6c53"/>
-  <rect x="13" y="26.8" width="2.2" height="3.2" rx="1" fill="#4f6c53"/>
-  <rect x="21" y="26.8" width="2.2" height="3.2" rx="1" fill="#4f6c53"/>
-  <rect x="25.2" y="25.5" width="2.2" height="3.2" rx="1" fill="#4f6c53"/>
-</svg>`;
-
 function surahStartPage(sNum) {
   const start = state.quranMeta && state.quranMeta.surahStart && state.quranMeta.surahStart[String(sNum)];
   return start ? start.p : 1;
@@ -596,7 +577,6 @@ function buildSurahRowsFragment(items) {
         <span class="surah-idx-meta">
           <span class="surah-idx-en">${escapeHtml(s.type)} • ${escapeHtml(s.en)}</span>
           <span class="surah-idx-ayahs"><span>آياتها</span><b>${ar(s.ayahs.length)}</b></span>
-          <span class="surah-idx-type-icon" title="${escapeHtml(s.type)}">${s.type === 'مكية' ? ICON_KAABA : ICON_MADINA_DOME}</span>
         </span>
       </span>
       <span class="surah-idx-page">${ar(startPage)}</span>`;
