@@ -507,10 +507,13 @@ function buildQuranIndex() {
   state.quranFlat = flat;
   state.pageIndex = {};
   state.pageSurahs = {};
+  state.surahPages = {};
   flat.forEach((item, idx) => {
     if (state.pageIndex[item.p] === undefined) state.pageIndex[item.p] = idx;
     const set = state.pageSurahs[item.p] || (state.pageSurahs[item.p] = []);
     if (!set.includes(item.s)) set.push(item.s);
+    const surahSet = state.surahPages[item.s] || (state.surahPages[item.s] = new Set());
+    surahSet.add(item.p);
   });
 }
 
@@ -623,10 +626,10 @@ function updateQuranListChrome() {
     if (title) title.textContent = 'فهرس الأجزاء الثلاثين';
     if (page) page.textContent = 'يبدأ صفحة';
   } else if (state.filter === 'pages') {
-    if (count) count.textContent = '٦٠٤ صفحات';
-    if (num) num.textContent = 'الصفحة';
-    if (title) title.textContent = 'فهرس الصفحات — السورة';
-    if (page) page.textContent = 'الجزء';
+    if (count) count.textContent = '١١٤ سورة';
+    if (num) num.textContent = 'رقمها';
+    if (title) title.textContent = 'فهرس السور — عدد الصفحات';
+    if (page) page.textContent = 'تبدأ صفحة';
   } else {
     if (count) count.textContent = '١١٤ سورة';
     if (num) num.textContent = 'رقمها';
@@ -713,37 +716,50 @@ function renderJuzList(list) {
   );
 }
 
+function pagesCountText(n) {
+  if (n === 1) return 'صفحة واحدة';
+  if (n === 2) return 'صفحتان';
+  if (n >= 3 && n <= 10) return `${ar(n)} صفحات`;
+  return `${ar(n)} صفحة`;
+}
+
 function renderPageList(list) {
-  if (!state.quranMeta) return emptyQuranList(list);
+  if (!state.quranMeta || !state.surahPages) return emptyQuranList(list);
   const q = normalizeArabic(state.query).toLowerCase();
   const qNum = toLatinDigits(state.query).replace(/\D/g, '');
-  const pages = state.quranMeta.pages.filter((pg) => {
+  const items = state.quran.surahs.filter((s) => {
     if (!q && !qNum) return true;
-    if (qNum && String(pg.p).includes(qNum)) return true;
-    if (q) {
-      const ids = state.pageSurahs[pg.p] || [pg.s];
-      return ids.some((s) => normalizeArabic(surahTitle(s)).includes(q));
-    }
+    if (qNum && String(s.n) === qNum) return true;
+    if (qNum && state.surahPages[s.n] && Array.from(state.surahPages[s.n]).some((p) => String(p).includes(qNum))) return true;
+    if (q && normalizeArabic(s.name).includes(q)) return true;
+    if (q && normalizeArabic(surahTitle(s.n)).includes(q)) return true;
+    if (q && normalizeArabic(s.en).toLowerCase().includes(q)) return true;
     return false;
   });
 
-  if (!pages.length) return emptyQuranList(list);
+  if (!items.length) return emptyQuranList(list);
 
+  const frag = document.createDocumentFragment();
+  items.forEach((s) => {
+    const startPage = surahStartPage(s.n);
+    const pages = state.surahPages[s.n] ? state.surahPages[s.n].size : 1;
+    const btn = document.createElement('button');
+    btn.className = 'surah-row quran-idx-row pages-by-surah';
+    btn.dataset.page = startPage;
+    btn.innerHTML = `
+      <span class="surah-idx-num">${ar(s.n)}</span>
+      <span class="surah-idx-body">
+        <span class="surah-idx-name">${escapeHtml(surahTitle(s.n))}</span>
+        <span class="surah-idx-meta">
+          <span class="surah-idx-count">${pagesCountText(pages)}</span>
+          <span class="surah-idx-en">${escapeHtml(s.type)} • ${escapeHtml(s.en)}</span>
+        </span>
+      </span>
+      <span class="surah-idx-page">${ar(startPage)}</span>`;
+    frag.appendChild(btn);
+  });
   list.innerHTML = '';
-  list.appendChild(
-    buildIndexRowsFragment(
-      pages.map((pg) => {
-        const ids = state.pageSurahs[pg.p] || [pg.s];
-        return {
-          num: pg.p,
-          title: ids.map((s) => surahShort(s)).join(' • '),
-          sub: `صفحة ${ar(pg.p)} — ${juzLabelText(pg.j)}`,
-          side: pg.j,
-          page: pg.p,
-        };
-      })
-    )
-  );
+  list.appendChild(frag);
 }
 
 function renderHomeVerse() {

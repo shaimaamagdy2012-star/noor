@@ -535,10 +535,16 @@ svg { display: block; }
 }
 
 .surah-index-card {
-  border: 1px solid rgba(212, 175, 55, 0.38);
+  /* تثبيت ألوان القائمة الداكنة مهما كان مظهر التطبيق */
+  --cream: #f7f2e4;
+  --muted: #a4b6ab;
+  --gold: #d4af37;
+  --gold-soft: #e8cf8a;
+  --gold-deep: #a8852a;
+  border: 1px solid rgba(212, 175, 55, 0.32);
   border-radius: 16px;
   overflow: hidden;
-  background: #0a0a0c;
+  background: linear-gradient(180deg, rgba(7, 39, 29, 0.92), rgba(3, 21, 15, 0.96));
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
 }
 
@@ -546,7 +552,7 @@ svg { display: block; }
   display: grid;
   grid-template-columns: 50px 1fr 54px;
   align-items: center;
-  background: #09090b;
+  background: rgba(2, 14, 10, 0.88);
   color: #f4efe3;
   border-bottom: 1px solid rgba(212, 175, 55, 0.28);
   font-size: 0.76rem;
@@ -566,28 +572,28 @@ svg { display: block; }
   min-height: 62px;
   padding: 0;
   text-align: right;
-  color: #161512;
-  background: #fbf5e6;
+  color: var(--cream);
+  background: transparent;
   border: 0;
-  border-bottom: 1px solid #dfd4bb;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.12);
   border-radius: 0;
   -webkit-tap-highlight-color: transparent;
   transition: filter 0.14s ease;
 }
 .surah-row:last-child { border-bottom: 0; }
-.surah-row:nth-child(even) .surah-idx-body { background: #f6eed8; }
-.surah-row:active { filter: brightness(0.94); }
+.surah-row:nth-child(even) .surah-idx-body { background: rgba(255, 255, 255, 0.025); }
+.surah-row:active { filter: brightness(1.18); }
 
 .surah-idx-num,
 .surah-idx-page {
   display: grid;
   place-items: center;
-  background: #0a0a0c;
-  color: #ffffff;
+  background: rgba(2, 14, 10, 0.55);
+  color: var(--gold-soft);
   font-size: 0.92rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.12);
   padding: 4px 2px;
 }
 .surah-row:last-child .surah-idx-num,
@@ -596,19 +602,19 @@ svg { display: block; }
 .surah-idx-body {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   gap: 1px;
-  padding: 7px 10px;
-  background: #fbf5e6;
+  padding: 7px 12px;
+  background: rgba(255, 255, 255, 0.02);
   min-width: 0;
-  text-align: center;
+  text-align: right;
 }
 
 .surah-idx-meta {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
   flex-wrap: wrap;
 }
@@ -619,13 +625,13 @@ svg { display: block; }
   font-size: clamp(1.22rem, 4.8vw, 1.48rem);
   line-height: 1.72;
   padding: 2px 0;
-  color: #12110d;
+  color: var(--cream);
   font-weight: 400;
 }
 
 .surah-idx-en {
   font-size: 0.63rem;
-  color: #7c715c;
+  color: var(--muted);
   font-family: "Cairo", sans-serif;
 }
 
@@ -635,17 +641,28 @@ svg { display: block; }
   justify-content: center;
   gap: 4px;
   line-height: 1.2;
-  color: #2f2b22;
+  color: var(--gold-soft);
 }
 .surah-idx-ayahs span {
   font-size: 0.67rem;
-  color: #5b5242;
+  color: var(--muted);
 }
 .surah-idx-ayahs b {
   font-size: 0.84rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #161410;
+  color: var(--gold-soft);
+}
+
+.surah-idx-count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  background: rgba(212, 175, 55, 0.1);
+  color: var(--gold-soft);
+  font-size: 0.64rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .surah-idx-type-icon {
@@ -654,6 +671,8 @@ svg { display: block; }
   flex: none;
   display: grid;
   place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
 }
 .surah-idx-type-icon svg {
   width: 22px;
