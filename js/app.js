@@ -1245,15 +1245,11 @@ function buildMushafPageHtml(p, { includeIds = true } = {}) {
   const items = state.quranFlat.slice(start, end);
   if (!items.length) return '';
 
-  const juz = meta.j;
-  const hizbLabel = hizbLabelText(meta.h);
-
   const parts = [
     `<div class="mushaf-page" data-page="${p}">`,
     ribbonHtml(bookmarkInPage(p)),
     `<i class="mushaf-corner tl" aria-hidden="true"></i><i class="mushaf-corner tr" aria-hidden="true"></i>`,
     `<i class="mushaf-corner bl" aria-hidden="true"></i><i class="mushaf-corner br" aria-hidden="true"></i>`,
-    `<div class="mushaf-page-head"><span class="mp-head-side">${juzLabelText(juz)} • ${hizbLabel}</span><span class="mp-head-side">${ar(p)}</span></div>`,
   ];
   items.forEach((item) => {
     if (item.a === 1) {
@@ -2005,11 +2001,11 @@ function updateReaderHeader() {
   if (totalEl && su) totalEl.textContent = `${ar(su.ayahs.length)} آية`;
   const numEl = $('#reader-ayah-num');
   if (numEl) numEl.textContent = ar(a);
-  const hizbEl = $('#reader-hizb-label');
-  if (hizbEl) {
+  const juzEl = $('#reader-juz-label');
+  if (juzEl) {
     const p = state.reader.page || pageOfAyah(s, a);
     const meta = state.quranMeta && state.quranMeta.pages[p - 1];
-    hizbEl.textContent = meta ? hizbLabelText(meta.h) : 'الحزب ١';
+    juzEl.textContent = meta ? juzLabelText(meta.j) : 'الجزء الأول';
   }
 }
 
@@ -3826,12 +3822,10 @@ function bindEvents() {
   // القارئ
   $('#reader-back').addEventListener('click', closeReader);
   $('#reader-bookmark').addEventListener('click', toggleBookmark);
-  const hizbBtn = $('#reader-hizb-btn');
-  if (hizbBtn) hizbBtn.addEventListener('click', openQuranIndex);
+  const juzBtn = $('#reader-juz-btn');
+  if (juzBtn) juzBtn.addEventListener('click', openQuranIndex);
   $('#reader-prev-page').addEventListener('click', () => changePage(-1));
   $('#reader-next-page').addEventListener('click', () => changePage(1));
-  const ayahPill = $('#reader-ayah-pill');
-  if (ayahPill) ayahPill.addEventListener('click', openPageJump);
   const barPageBtn = $('#reader-bar-page-btn');
   if (barPageBtn) barPageBtn.addEventListener('click', openPageJump);
 
