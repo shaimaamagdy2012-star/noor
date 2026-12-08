@@ -606,10 +606,10 @@ function updateQuranListChrome() {
     if (title) title.textContent = 'فهرس الأجزاء الثلاثين';
     if (page) page.textContent = 'يبدأ صفحة';
   } else if (state.filter === 'pages') {
-    if (count) count.textContent = '١١٤ سورة';
-    if (num) num.textContent = 'رقمها';
-    if (title) title.textContent = 'فهرس السور — عدد الصفحات';
-    if (page) page.textContent = 'تبدأ صفحة';
+    if (count) count.textContent = '٦٠٤ صفحة';
+    if (num) num.textContent = 'الصفحة';
+    if (title) title.textContent = 'فهرس الصفحات — السورة';
+    if (page) page.textContent = 'الجزء';
   } else {
     if (count) count.textContent = '١١٤ سورة';
     if (num) num.textContent = 'رقمها';
@@ -696,46 +696,48 @@ function renderJuzList(list) {
   );
 }
 
-function pagesCountText(n) {
-  if (n === 1) return 'صفحة واحدة';
-  if (n === 2) return 'صفحتان';
-  if (n >= 3 && n <= 10) return `${ar(n)} صفحات`;
-  return `${ar(n)} صفحة`;
-}
-
 function renderPageList(list) {
-  if (!state.quranMeta || !state.surahPages) return emptyQuranList(list);
+  if (!state.quranMeta || !state.pageSurahs) return emptyQuranList(list);
   const q = normalizeArabic(state.query).toLowerCase();
   const qNum = toLatinDigits(state.query).replace(/\D/g, '');
-  const items = state.quran.surahs.filter((s) => {
-    if (!q && !qNum) return true;
-    if (qNum && String(s.n) === qNum) return true;
-    if (qNum && state.surahPages[s.n] && Array.from(state.surahPages[s.n]).some((p) => String(p).includes(qNum))) return true;
-    if (q && normalizeArabic(s.name).includes(q)) return true;
-    if (q && normalizeArabic(surahTitle(s.n)).includes(q)) return true;
-    if (q && normalizeArabic(s.en).toLowerCase().includes(q)) return true;
-    return false;
-  });
 
-  if (!items.length) return emptyQuranList(list);
+  // كل الصفحات الـ٦٠٤ بالترتيب: رقم الصفحة واسم السورة الموجودة فيها،
+  // و«بداية السورة» تظهر عند أول صفحة من كل سورة.
+  const rows = [];
+  for (let p = 1; p <= 604; p++) {
+    const meta = state.quranMeta.pages[p - 1];
+    if (!meta) continue;
+    const names = state.pageSurahs[p] || [meta.s];
+    const starts = names.filter((n) => surahStartPage(n) === p);
+    const title = names.map((n) => surahTitle(n)).join(' • ');
+    if (qNum) {
+      if (String(p) !== qNum && !names.some((n) => String(n) === qNum)) continue;
+    } else if (q && !normalizeArabic(title).includes(q)) {
+      continue;
+    }
+    rows.push({ p, title, starts, j: meta.j });
+  }
+
+  if (!rows.length) return emptyQuranList(list);
 
   const frag = document.createDocumentFragment();
-  items.forEach((s) => {
-    const startPage = surahStartPage(s.n);
-    const pages = state.surahPages[s.n] ? state.surahPages[s.n].size : 1;
+  rows.forEach((row) => {
     const btn = document.createElement('button');
-    btn.className = 'surah-row quran-idx-row pages-by-surah';
-    btn.dataset.page = startPage;
+    btn.className = 'surah-row quran-idx-row pages-by-page';
+    btn.dataset.page = row.p;
     btn.innerHTML = `
-      <span class="surah-idx-num">${ar(s.n)}</span>
+      <span class="surah-idx-num">${ar(row.p)}</span>
       <span class="surah-idx-body">
-        <span class="surah-idx-name">${escapeHtml(surahTitle(s.n))}</span>
-        <span class="surah-idx-meta">
-          <span class="surah-idx-count">${pagesCountText(pages)}</span>
-          <span class="surah-idx-en">${escapeHtml(s.type)} • ${escapeHtml(s.en)}</span>
-        </span>
+        <span class="surah-idx-name">${escapeHtml(row.title)}</span>
+        <span class="surah-idx-meta">${
+          row.starts.length
+            ? `<span class="surah-idx-count">${
+                row.starts.length > 1 ? 'بداية سور' : 'بداية السورة'
+              }</span>`
+            : ''
+        }</span>
       </span>
-      <span class="surah-idx-page">${ar(startPage)}</span>`;
+      <span class="surah-idx-page">${ar(row.j)}</span>`;
     frag.appendChild(btn);
   });
   list.innerHTML = '';
@@ -1254,9 +1256,8 @@ function buildMushafPageHtml(p, { includeIds = true } = {}) {
   ];
   items.forEach((item) => {
     if (item.a === 1) {
-      const su = state.quran.surahs[item.s - 1];
       parts.push(
-        `<div class="mushaf-surah-head"><span>${escapeHtml(surahTitle(item.s))}</span><small>${escapeHtml(su.type)} • ${ar(su.ayahs.length)} آية</small></div>`
+        `<div class="mushaf-surah-head"><span>${escapeHtml(surahTitle(item.s))}</span></div>`
       );
       if (item.s !== 1 && item.s !== 9) {
         parts.push(`<p class="mushaf-basmala">${formatQuranText(state.quran.surahs[0].ayahs[0])}</p>`);
