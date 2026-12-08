@@ -2626,8 +2626,10 @@ html[data-theme="light"] .theme-option { background: rgba(255, 255, 255, 0.65); 
   font-size: 0.8rem;
   letter-spacing: 0.04em;
 }
-.mushaf-page .ayahs {
+.mushaf-page {
   font-size: var(--quran-size);
+}
+.mushaf-page .ayah {
   line-height: 2.15;
 }
 

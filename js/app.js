@@ -249,6 +249,7 @@ function applyAppFont(scale, { silent = false } = {}) {
   document.documentElement.style.setProperty('--app-scale', String(scale / 100));
   store.set('appFont', scale);
   applyQuranSize();
+  if (els.reader && els.reader.classList.contains('open')) requestAnimationFrame(fitMushafPages);
   const btn = $('#btn-font');
   if (btn) {
     btn.setAttribute('aria-label', `حجم الخط: ${ar(scale)}٪`);
@@ -1305,6 +1306,7 @@ function renderMushafPage(p, anchor, { silentHud = false } = {}) {
     els.ayahsNext.innerHTML = p < 604 ? buildMushafPageHtml(p + 1, { includeIds: false }) : '';
   }
   resetStageSlots();
+  requestAnimationFrame(fitMushafPages);
 
   updateMushafBar(p, meta);
   saveLastRead(focusItem.s, focusItem.a, p);
@@ -1325,6 +1327,44 @@ function renderMushafPage(p, anchor, { silentHud = false } = {}) {
       }
     }
   });
+}
+
+/* ملاءمة صفحة المصحف لحجم شاشة الموبايل: تصغير الخط حتى تدخل الصفحة كاملة */
+function fitMushafPage(pageEl, baseSize) {
+  const scroll = pageEl.closest('.reader-scroll, .mushaf-slot-scroll');
+  const paper = pageEl.closest('.reader-paper');
+  if (!scroll || !paper) return;
+  const cs = getComputedStyle(paper);
+  const player = $('#player');
+  const playerH = player && !player.hidden ? player.getBoundingClientRect().height : 0;
+  const avail =
+    scroll.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 6 - playerH;
+  if (!(avail > 120)) return;
+  const min = 9;
+  pageEl.style.setProperty('--quran-size', baseSize.toFixed(1) + 'px');
+  if (pageEl.getBoundingClientRect().height <= avail) return;
+  // بحث ثنائي عن أكبر حجم خط تدخل به الصفحة كاملة داخل الشاشة
+  let lo = min;
+  let hi = baseSize;
+  let best = min;
+  for (let i = 0; i < 6; i++) {
+    const mid = (lo + hi) / 2;
+    pageEl.style.setProperty('--quran-size', mid.toFixed(1) + 'px');
+    if (pageEl.getBoundingClientRect().height <= avail) {
+      best = mid;
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  pageEl.style.setProperty('--quran-size', best.toFixed(1) + 'px');
+}
+
+function fitMushafPages() {
+  if (!els.reader || !els.reader.classList.contains('open')) return;
+  if (!state.reader.mushaf) return;
+  const base = (state.reader.font * state.appFont) / 100;
+  $$('.mushaf-page', els.reader).forEach((el) => fitMushafPage(el, base));
 }
 
 function resetStageSlots() {
@@ -2041,6 +2081,7 @@ function playAyah(s, a) {
 
   els.player.hidden = false;
   els.readerScroll.classList.add('has-player');
+  requestAnimationFrame(fitMushafPages);
   els.playerAyah.textContent = `${surahTitle(s)} — الآية ${ar(a)}`;
   setPlayIcon(true);
   markActiveAyah(s, a, true);
@@ -2115,6 +2156,7 @@ function stopAudio() {
   markActiveAyah(0, 0);
   if (els.player) els.player.hidden = true;
   if (els.readerScroll) els.readerScroll.classList.remove('has-player');
+  requestAnimationFrame(fitMushafPages);
 }
 
 // مزامنة أيقونة التشغيل/الإيقاف مع حالة الصوت الفعلية (حتى عند مقاطعة النظام أو مكالمة)
@@ -3727,6 +3769,11 @@ function bindEvents() {
   $$('[data-goto]').forEach((b) => b.addEventListener('click', () => navigate(b.dataset.goto)));
 
   window.addEventListener('hashchange', route);
+  window.addEventListener('resize', () => {
+    if (els.reader.classList.contains('open') && state.reader.mushaf) {
+      requestAnimationFrame(fitMushafPages);
+    }
+  });
 
   $('#btn-theme').addEventListener('click', openThemeSheet);
   $('#btn-font').addEventListener('click', openFontSheet);
