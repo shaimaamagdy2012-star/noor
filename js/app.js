@@ -1253,6 +1253,7 @@ function buildMushafPageHtml(p, { includeIds = true } = {}) {
     ribbonHtml(bookmarkInPage(p)),
     `<i class="mushaf-corner tl" aria-hidden="true"></i><i class="mushaf-corner tr" aria-hidden="true"></i>`,
     `<i class="mushaf-corner bl" aria-hidden="true"></i><i class="mushaf-corner br" aria-hidden="true"></i>`,
+    `<div class="mushaf-body">`,
   ];
   items.forEach((item) => {
     if (item.a === 1) {
@@ -1268,7 +1269,7 @@ function buildMushafPageHtml(p, { includeIds = true } = {}) {
       `<span class="ayah"${idAttr} data-s="${item.s}" data-a="${item.a}">${formatQuranText(item.text)} ${ayahNumHtml(item.a)}</span> `
     );
   });
-  parts.push('</div>');
+  parts.push('</div>', '</div>');
   return parts.join('');
 }
 
@@ -1329,54 +1330,55 @@ function renderMushafPage(p, anchor, { silentHud = false } = {}) {
   });
 }
 
-/* ملاءمة صفحة المصحف لكامل الشاشة: مساحة ثابتة لا تتأثر بظهور/اختفاء الشريط العلوي */
+/* ملاءمة صفحة المصحف لكامل الشاشة: إطار ثابت ومساحتان متساويتان أعلى وأسفل */
 function fitMushafPage(pageEl, baseSize) {
   const scroll = pageEl.closest('.reader-scroll, .mushaf-slot-scroll');
   const paper = pageEl.closest('.reader-paper');
-  if (!scroll || !paper) return;
+  const body = pageEl.querySelector('.mushaf-body');
+  if (!scroll || !paper || !body) return;
   const player = $('#player');
   const playerH = player && !player.hidden ? player.getBoundingClientRect().height : 0;
   const cs = getComputedStyle(paper);
   const paperTop = parseFloat(cs.paddingTop);
-  const availFrame = Math.floor(
+  const frameH = Math.floor(
     scroll.clientHeight - paperTop - parseFloat(cs.paddingBottom) - playerH - 2
   );
-  if (!(availFrame > 120)) return;
-  // احتياط أعلى الصفحة يُحسب من ارتفاع الشريط الفعلي (يتغيّر مع حجم الخط)
+  if (!(frameH > 120)) return;
+  // أقل مسافة متماثلة أعلى وأسفل تكفي لظهور الشريط العلوي فوق الصفحة
   const barEl = $('.reader-bar');
-  const topPad = barEl ? Math.max(24, Math.round(barEl.offsetHeight - paperTop + 4)) : 64;
-  if (els.reader) els.reader.style.setProperty('--mushaf-top-inset', topPad + 'px');
-  // نجهّز النص دائمًا لمساحة الشريط الظاهر كي لا يتغيّر مقاس الصفحة عند إخفائه
-  const availText = Math.max(80, availFrame - (topPad - 24));
+  const minPad = barEl ? Math.max(18, Math.round(barEl.offsetHeight - paperTop + 6)) : 64;
+  const availText = Math.max(80, frameH - minPad * 2 - 2);
+  const applySize = (size) => pageEl.style.setProperty('--quran-size', size.toFixed(1) + 'px');
+  // نقيس ارتفاع النص بمسافة رأسية صفرية حتى يكون القياس مستقلًا عن ارتفاع الصفحة
   pageEl.style.minHeight = '';
-  const prevPadTop = pageEl.style.paddingTop;
-  pageEl.style.paddingTop = '24px';
-  const restore = () => {
-    pageEl.style.paddingTop = prevPadTop;
-    pageEl.style.minHeight = availFrame + 'px';
-  };
-  const min = 9;
-  pageEl.style.setProperty('--quran-size', baseSize.toFixed(1) + 'px');
-  if (pageEl.getBoundingClientRect().height <= availText) {
-    restore();
-    return;
-  }
-  // بحث ثنائي عن أكبر حجم خط تدخل به الصفحة داخل الشاشة كاملة
-  let lo = min;
-  let hi = baseSize;
-  let best = min;
-  for (let i = 0; i < 6; i++) {
-    const mid = (lo + hi) / 2;
-    pageEl.style.setProperty('--quran-size', mid.toFixed(1) + 'px');
-    if (pageEl.getBoundingClientRect().height <= availText) {
-      best = mid;
-      lo = mid;
-    } else {
-      hi = mid;
+  pageEl.style.paddingTop = '0px';
+  pageEl.style.paddingBottom = '0px';
+  applySize(baseSize);
+  let chosen = baseSize;
+  if (body.getBoundingClientRect().height > availText) {
+    // بحث ثنائي عن أكبر حجم خط يدخل بالنص كاملًا داخل المساحة
+    let lo = 9;
+    let hi = baseSize;
+    let best = 9;
+    for (let i = 0; i < 7; i++) {
+      const mid = (lo + hi) / 2;
+      applySize(mid);
+      if (body.getBoundingClientRect().height <= availText) {
+        best = mid;
+        lo = mid;
+      } else {
+        hi = mid;
+      }
     }
+    chosen = best;
+    applySize(chosen);
   }
-  pageEl.style.setProperty('--quran-size', best.toFixed(1) + 'px');
-  restore();
+  // مسافتان متساويتان أعلى وأسفل: أقل مسافة تسمح بظهور الشريط، أو توسيط عندما يكون النص قصيرًا
+  const spare = frameH - body.getBoundingClientRect().height - 2;
+  const pad = Math.max(minPad, Math.floor(spare / 2));
+  pageEl.style.paddingTop = pad + 'px';
+  pageEl.style.paddingBottom = pad + 'px';
+  pageEl.style.minHeight = frameH + 'px';
 }
 
 function fitMushafPages() {
