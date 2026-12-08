@@ -249,7 +249,7 @@ function applyAppFont(scale, { silent = false } = {}) {
   document.documentElement.style.setProperty('--app-scale', String(scale / 100));
   store.set('appFont', scale);
   applyQuranSize();
-  if (els.reader && els.reader.classList.contains('open')) requestAnimationFrame(fitMushafPages);
+  if (els.reader && els.reader.classList.contains('open')) fitMushafPages();
   const btn = $('#btn-font');
   if (btn) {
     btn.setAttribute('aria-label', `حجم الخط: ${ar(scale)}٪`);
@@ -1060,7 +1060,6 @@ function setReaderControlsHidden(hidden) {
     const tools = $('#reader-tools');
     if (tools) tools.hidden = true;
   }
-  fitMushafPages();
 }
 
 function pageOfAyah(s, a) {
@@ -1306,7 +1305,7 @@ function renderMushafPage(p, anchor, { silentHud = false } = {}) {
     els.ayahsNext.innerHTML = p < 604 ? buildMushafPageHtml(p + 1, { includeIds: false }) : '';
   }
   resetStageSlots();
-  requestAnimationFrame(fitMushafPages);
+  fitMushafPages();
 
   updateMushafBar(p, meta);
   saveLastRead(focusItem.s, focusItem.a, p);
@@ -1329,28 +1328,46 @@ function renderMushafPage(p, anchor, { silentHud = false } = {}) {
   });
 }
 
-/* ملاءمة صفحة المصحف لحجم شاشة الموبايل: تصغير الخط حتى تدخل الصفحة كاملة */
+/* ملاءمة صفحة المصحف لكامل الشاشة: مساحة ثابتة لا تتأثر بظهور/اختفاء الشريط العلوي */
 function fitMushafPage(pageEl, baseSize) {
   const scroll = pageEl.closest('.reader-scroll, .mushaf-slot-scroll');
   const paper = pageEl.closest('.reader-paper');
   if (!scroll || !paper) return;
-  const cs = getComputedStyle(paper);
   const player = $('#player');
   const playerH = player && !player.hidden ? player.getBoundingClientRect().height : 0;
-  const avail =
-    scroll.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 6 - playerH;
-  if (!(avail > 120)) return;
+  const cs = getComputedStyle(paper);
+  const paperTop = parseFloat(cs.paddingTop);
+  const availFrame = Math.floor(
+    scroll.clientHeight - paperTop - parseFloat(cs.paddingBottom) - playerH - 2
+  );
+  if (!(availFrame > 120)) return;
+  // احتياط أعلى الصفحة يُحسب من ارتفاع الشريط الفعلي (يتغيّر مع حجم الخط)
+  const barEl = $('.reader-bar');
+  const topPad = barEl ? Math.max(24, Math.round(barEl.offsetHeight - paperTop + 4)) : 64;
+  if (els.reader) els.reader.style.setProperty('--mushaf-top-inset', topPad + 'px');
+  // نجهّز النص دائمًا لمساحة الشريط الظاهر كي لا يتغيّر مقاس الصفحة عند إخفائه
+  const availText = Math.max(80, availFrame - (topPad - 24));
+  pageEl.style.minHeight = '';
+  const prevPadTop = pageEl.style.paddingTop;
+  pageEl.style.paddingTop = '24px';
+  const restore = () => {
+    pageEl.style.paddingTop = prevPadTop;
+    pageEl.style.minHeight = availFrame + 'px';
+  };
   const min = 9;
   pageEl.style.setProperty('--quran-size', baseSize.toFixed(1) + 'px');
-  if (pageEl.getBoundingClientRect().height <= avail) return;
-  // بحث ثنائي عن أكبر حجم خط تدخل به الصفحة كاملة داخل الشاشة
+  if (pageEl.getBoundingClientRect().height <= availText) {
+    restore();
+    return;
+  }
+  // بحث ثنائي عن أكبر حجم خط تدخل به الصفحة داخل الشاشة كاملة
   let lo = min;
   let hi = baseSize;
   let best = min;
   for (let i = 0; i < 6; i++) {
     const mid = (lo + hi) / 2;
     pageEl.style.setProperty('--quran-size', mid.toFixed(1) + 'px');
-    if (pageEl.getBoundingClientRect().height <= avail) {
+    if (pageEl.getBoundingClientRect().height <= availText) {
       best = mid;
       lo = mid;
     } else {
@@ -1358,6 +1375,7 @@ function fitMushafPage(pageEl, baseSize) {
     }
   }
   pageEl.style.setProperty('--quran-size', best.toFixed(1) + 'px');
+  restore();
 }
 
 function fitMushafPages() {
@@ -2083,7 +2101,7 @@ function playAyah(s, a) {
 
   els.player.hidden = false;
   els.readerScroll.classList.add('has-player');
-  requestAnimationFrame(fitMushafPages);
+  fitMushafPages();
   els.playerAyah.textContent = `${surahTitle(s)} — الآية ${ar(a)}`;
   setPlayIcon(true);
   markActiveAyah(s, a, true);
@@ -2158,7 +2176,7 @@ function stopAudio() {
   markActiveAyah(0, 0);
   if (els.player) els.player.hidden = true;
   if (els.readerScroll) els.readerScroll.classList.remove('has-player');
-  requestAnimationFrame(fitMushafPages);
+  fitMushafPages();
 }
 
 // مزامنة أيقونة التشغيل/الإيقاف مع حالة الصوت الفعلية (حتى عند مقاطعة النظام أو مكالمة)
@@ -3754,6 +3772,22 @@ function updateNetwork() {
 
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // إعادة التحميل مرة واحدة عند وصول نسخة جديدة، حتى لا يبقى التطبيق على كود قديم
+    if (!hadController) return;
+    if (sessionStorage.getItem('noor:sw-reloaded') === '1') return;
+    try {
+      sessionStorage.setItem('noor:sw-reloaded', '1');
+    } catch (e) {}
+    location.reload();
+  });
+  const checkUpdate = () => {
+    navigator.serviceWorker
+      .getRegistration()
+      .then((reg) => reg && reg.update())
+      .catch(() => {});
+  };
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('sw.js')
@@ -3761,6 +3795,9 @@ function registerServiceWorker() {
         if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
       })
       .catch((err) => console.warn('SW registration failed:', err));
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkUpdate();
   });
 }
 
@@ -3773,7 +3810,7 @@ function bindEvents() {
   window.addEventListener('hashchange', route);
   window.addEventListener('resize', () => {
     if (els.reader.classList.contains('open') && state.reader.mushaf) {
-      requestAnimationFrame(fitMushafPages);
+      fitMushafPages();
     }
   });
 
@@ -4121,6 +4158,9 @@ function init() {
   applyQuranSize();
   applyReaderDisplay(state.reader.display, { silent: true });
   syncFilterChips();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => fitMushafPages()).catch(() => {});
+  }
 
   if (!isStandalone()) $('#btn-install').hidden = false;
 

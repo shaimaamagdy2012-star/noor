@@ -1595,9 +1595,6 @@ svg { display: block; }
   opacity: 0;
   pointer-events: none;
 }
-/* عند اختفاء الشريط العلوي تصبح الشاشة كاملة للمصحف */
-.reader.mushaf-mode.controls-hidden .reader-paper { padding-top: calc(var(--safe-top) + 8px); }
-
 .reader-bar-right {
   display: flex;
   align-items: center;
@@ -2499,8 +2496,9 @@ html[data-theme="light"] .theme-option { background: rgba(255, 255, 255, 0.65); 
 .reader.mushaf-mode .surah-nav,
 .reader.mushaf-mode .reader-end { display: none; }
 .reader.mushaf-mode .reader-scroll { padding-bottom: 0; }
+/* حشوة ثابتة: صفحة المصحف تملأ الشاشة من أعلى وأسفل ولا يتغيّر حجمها بظهور الشريط */
 .reader.mushaf-mode .reader-paper {
-  padding: calc(var(--safe-top) + 54px) 8px calc(var(--safe-bottom) + 18px);
+  padding: calc(var(--safe-top) + 2px) 4px calc(var(--safe-bottom) + 2px);
   min-height: 100%;
   display: flex;
   flex-direction: column;
@@ -2511,9 +2509,8 @@ html[data-theme="light"] .theme-option { background: rgba(255, 255, 255, 0.65); 
   position: relative;
   width: 100%;
   max-width: 640px;
-  margin: 8px auto;
-  /* يتوسط الصفحة رأسيًا عندما تكون قصيرة، ويبقى التمرير سليمًا عندما تطول */
-  margin-block: auto;
+  margin: 0 auto;
+  /* يتوسط أفقيًا، والارتفاع يُضبط تلقائيًا لملء الشاشة من أعلى وأسفل */
   padding: 24px 15px 16px;
   border: 1px solid var(--mushaf-border);
   border-radius: 8px;
@@ -2524,6 +2521,10 @@ html[data-theme="light"] .theme-option { background: rgba(255, 255, 255, 0.65); 
     0 6px 26px rgba(0, 0, 0, 0.14);
   touch-action: pan-y;
 }
+
+/* احتياط أعلى الصفحة لظهور الشريط، يبقى إطار الصفحة بنفس الحجم عند إخفائه */
+.reader.mushaf-mode .mushaf-page { padding-top: 24px; }
+.reader.mushaf-mode:not(.controls-hidden) .mushaf-page { padding-top: var(--mushaf-top-inset, 64px); }
 
 /* زخارف الأركان الأربعة لصفحة المصحف */
 .mushaf-corner {
