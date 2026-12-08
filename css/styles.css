@@ -1595,6 +1595,8 @@ svg { display: block; }
   opacity: 0;
   pointer-events: none;
 }
+/* عند اختفاء الشريط العلوي تصبح الشاشة كاملة للمصحف */
+.reader.mushaf-mode.controls-hidden .reader-paper { padding-top: calc(var(--safe-top) + 8px); }
 
 .reader-bar-right {
   display: flex;

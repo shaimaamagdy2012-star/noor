@@ -1060,6 +1060,7 @@ function setReaderControlsHidden(hidden) {
     const tools = $('#reader-tools');
     if (tools) tools.hidden = true;
   }
+  fitMushafPages();
 }
 
 function pageOfAyah(s, a) {
@@ -1267,7 +1268,6 @@ function buildMushafPageHtml(p, { includeIds = true } = {}) {
       `<span class="ayah"${idAttr} data-s="${item.s}" data-a="${item.a}">${formatQuranText(item.text)} ${ayahNumHtml(item.a)}</span> `
     );
   });
-  parts.push(`<div class="mushaf-page-foot"><span class="mushaf-medallion">﴿ ${ar(p)} ﴾</span></div>`);
   parts.push('</div>');
   return parts.join('');
 }
@@ -2039,6 +2039,8 @@ function updateReaderHeader() {
   if (nameEl && su) nameEl.textContent = surahTitle(s);
   const totalEl = $('#reader-ayah-total');
   if (totalEl && su) totalEl.textContent = `${ar(su.ayahs.length)} آية`;
+  const pageEl = $('#reader-page-inbar');
+  if (pageEl) pageEl.textContent = `صفحة ${ar(state.reader.page || pageOfAyah(s, a))}`;
   const numEl = $('#reader-ayah-num');
   if (numEl) numEl.textContent = ar(a);
   const juzEl = $('#reader-juz-hizb');
