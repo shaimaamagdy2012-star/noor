@@ -1062,6 +1062,8 @@ function setReaderControlsHidden(hidden) {
     const tools = $('#reader-tools');
     if (tools) tools.hidden = true;
   }
+  // إعادة ضبط الخط لملء المساحة المتاحة بعد ظهور/اختفاء الشريط (إطار الصفحة ثابت)
+  if (state.reader.mushaf) requestAnimationFrame(() => fitMushafPages());
 }
 
 function pageOfAyah(s, a) {
@@ -1330,8 +1332,8 @@ function renderMushafPage(p, anchor, { silentHud = false } = {}) {
   });
 }
 
-/* ملاءمة صفحة المصحف لكامل الشاشة: إطار ثابت ومساحتان متساويتان أعلى وأسفل */
-function fitMushafPage(pageEl, baseSize) {
+/* ملء صفحة المصحف بالكامل: أكبر حجم خط يدخل بالنص كله، مع هامش صغير فقط */
+function fitMushafPage(pageEl) {
   const scroll = pageEl.closest('.reader-scroll, .mushaf-slot-scroll');
   const paper = pageEl.closest('.reader-paper');
   const body = pageEl.querySelector('.mushaf-body');
@@ -1339,53 +1341,76 @@ function fitMushafPage(pageEl, baseSize) {
   const player = $('#player');
   const playerH = player && !player.hidden ? player.getBoundingClientRect().height : 0;
   const cs = getComputedStyle(paper);
-  const paperTop = parseFloat(cs.paddingTop);
   const frameH = Math.floor(
-    scroll.clientHeight - paperTop - parseFloat(cs.paddingBottom) - playerH - 2
+    scroll.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - playerH - 2
   );
   if (!(frameH > 120)) return;
-  // أقل مسافة متماثلة أعلى وأسفل تكفي لظهور الشريط العلوي فوق الصفحة
+  const margin = 10;
+  // عند ظهور الشريط العلوي نبدأ النص تحته، وعند إخفائه نملأ الصفحة من أعلاها
   const barEl = $('.reader-bar');
-  const minPad = barEl ? Math.max(18, Math.round(barEl.offsetHeight - paperTop + 6)) : 64;
-  const availText = Math.max(80, frameH - minPad * 2 - 2);
-  const applySize = (size) => pageEl.style.setProperty('--quran-size', size.toFixed(1) + 'px');
+  const barH = barEl ? barEl.offsetHeight : 0;
+  const topPad = !state.reader.controlsHidden && barH ? barH + margin : margin;
+  const availText = Math.max(60, frameH - topPad - margin - 4);
+
   // نقيس ارتفاع النص بمسافة رأسية صفرية حتى يكون القياس مستقلًا عن ارتفاع الصفحة
   pageEl.style.minHeight = '';
   pageEl.style.paddingTop = '0px';
   pageEl.style.paddingBottom = '0px';
-  applySize(baseSize);
-  let chosen = baseSize;
-  if (body.getBoundingClientRect().height > availText) {
-    // بحث ثنائي عن أكبر حجم خط يدخل بالنص كاملًا داخل المساحة
-    let lo = 9;
-    let hi = baseSize;
-    let best = 9;
-    for (let i = 0; i < 7; i++) {
+  const BASE_LINE = 2.0;
+  pageEl.style.setProperty('--mushaf-line', String(BASE_LINE));
+  const applySize = (size) => pageEl.style.setProperty('--quran-size', size.toFixed(1) + 'px');
+  const heightAt = (size) => {
+    applySize(size);
+    void body.offsetHeight;
+    return body.getBoundingClientRect().height;
+  };
+  // أكبر حجم خط يملأ المساحة المتاحة بلا تجاوز (حتى الصفحات القصيرة يكبر خطها لتملأ الصفحة)
+  let lo = 8;
+  let hi = 48;
+  let fill = lo;
+  if (heightAt(hi) <= availText) {
+    fill = hi;
+  } else {
+    for (let i = 0; i < 8; i++) {
       const mid = (lo + hi) / 2;
-      applySize(mid);
-      if (body.getBoundingClientRect().height <= availText) {
-        best = mid;
+      if (heightAt(mid) <= availText) {
+        fill = mid;
         lo = mid;
       } else {
         hi = mid;
       }
     }
-    chosen = best;
-    applySize(chosen);
   }
-  // مسافتان متساويتان أعلى وأسفل: أقل مسافة تسمح بظهور الشريط، أو توسيط عندما يكون النص قصيرًا
-  const spare = frameH - body.getBoundingClientRect().height - 2;
-  const pad = Math.max(minPad, Math.floor(spare / 2));
-  pageEl.style.paddingTop = pad + 'px';
-  pageEl.style.paddingBottom = pad + 'px';
+  // مفتاح حجم الخط يكبّر/يصغّر النص فوق الملء التلقائي، وقد يزيد عن الشاشة فيسمح بالتمرير
+  const zoom = clamp((state.appFont || 100) / 100, 0.9, 1.25);
+  applySize(clamp(fill * zoom, 8, 60));
+  // توزيع الفراغ المتبقي على تباعد الأسطر حتى تمتلئ الصفحة تمامًا من أعلى وأسفل
+  let line = BASE_LINE;
+  if (body.getBoundingClientRect().height < availText - 4) {
+    let loLine = BASE_LINE;
+    let hiLine = 3.0;
+    for (let i = 0; i < 6; i++) {
+      const mid = (loLine + hiLine) / 2;
+      pageEl.style.setProperty('--mushaf-line', mid.toFixed(3));
+      void body.offsetHeight;
+      if (body.getBoundingClientRect().height <= availText) {
+        line = mid;
+        loLine = mid;
+      } else {
+        hiLine = mid;
+      }
+    }
+  }
+  pageEl.style.setProperty('--mushaf-line', line.toFixed(3));
+  pageEl.style.paddingTop = topPad + 'px';
+  pageEl.style.paddingBottom = margin + 'px';
   pageEl.style.minHeight = frameH + 'px';
 }
 
 function fitMushafPages() {
   if (!els.reader || !els.reader.classList.contains('open')) return;
   if (!state.reader.mushaf) return;
-  const base = (state.reader.font * state.appFont) / 100;
-  $$('.mushaf-page', els.reader).forEach((el) => fitMushafPage(el, base));
+  $$('.mushaf-page', els.reader).forEach((el) => fitMushafPage(el));
 }
 
 function resetStageSlots() {
@@ -1426,19 +1451,19 @@ function flipToPage(target, dir, { fromDrag = false } = {}) {
   state.reader.flipLock = true;
   stopAudio();
 
-  // اتجاه القراءة العربية المحدد:
-  // السحب من اليمين إلى اليسار (forward / dir = 1): تنزلق الصفحة الحالية لليسار (-w) وتدخل الصفحة التالية من اليمين (+w -> 0)
-  // السحب من اليسار إلى اليمين (prev / dir = -1): تنزلق الصفحة الحالية لليمين (+w) وتدخل الصفحة السابقة من اليسار (-w -> 0)
+  // اتجاه التقليب المطلوب:
+  // السحب من اليسار إلى اليمين (forward / dir = 1): تنزلق الصفحة الحالية لليمين (+w) وتدخل التالية من اليسار (-w -> 0)
+  // السحب من اليمين إلى اليسار (prev / dir = -1): تنزلق الصفحة الحالية لليسار (-w) وتدخل السابقة من اليمين (+w -> 0)
   const forward = dir ? dir > 0 : target > state.reader.page;
   const underSlot = forward ? els.slotNext : els.slotPrev;
   const w = els.mushafStage ? els.mushafStage.clientWidth || window.innerWidth : window.innerWidth;
-  const exitX = forward ? -w : w;
+  const exitX = forward ? w : -w;
 
   if (underSlot) {
     underSlot.style.visibility = 'visible';
     if (!fromDrag) {
       underSlot.style.transition = 'none';
-      underSlot.style.transform = `translate3d(${forward ? w : -w}px, 0, 0)`;
+      underSlot.style.transform = `translate3d(${forward ? -w : w}px, 0, 0)`;
       void underSlot.offsetWidth;
     }
     underSlot.style.transition = 'transform 0.25s cubic-bezier(0.22, 0.85, 0.3, 1)';
@@ -1543,21 +1568,21 @@ function setupMushafSwipe() {
     rafId = requestAnimationFrame(() => {
       const curDx = lastX - startX;
       const p = state.reader.page;
-      // السحب من اليمين إلى اليسار (curDx < 0) => الصفحة التالية (p + 1)
-      // السحب من اليسار إلى اليمين (curDx > 0) => الصفحة السابقة (p - 1)
-      const atEdge = (curDx < 0 && p >= 604) || (curDx > 0 && p <= 1);
+      // السحب من اليسار إلى اليمين (curDx > 0) => الصفحة التالية (p + 1)
+      // السحب من اليمين إلى اليسار (curDx < 0) => الصفحة السابقة (p - 1)
+      const atEdge = (curDx > 0 && p >= 604) || (curDx < 0 && p <= 1);
       const effDx = atEdge ? curDx * 0.22 : clamp(curDx, -width, width);
       const progress = clamp(Math.abs(effDx) / width, 0, 1);
 
       els.slotCurr.style.transform = `translate3d(${effDx}px, 0, 0)`;
 
-      if (!atEdge && curDx < 0 && els.slotNext) {
+      if (!atEdge && curDx > 0 && els.slotNext) {
         els.slotNext.style.visibility = 'visible';
-        els.slotNext.style.transform = `translate3d(${width + effDx}px, 0, 0)`;
+        els.slotNext.style.transform = `translate3d(${-width + effDx}px, 0, 0)`;
         if (els.slotPrev) els.slotPrev.style.visibility = 'hidden';
-      } else if (!atEdge && curDx > 0 && els.slotPrev) {
+      } else if (!atEdge && curDx < 0 && els.slotPrev) {
         els.slotPrev.style.visibility = 'visible';
-        els.slotPrev.style.transform = `translate3d(${-width + effDx}px, 0, 0)`;
+        els.slotPrev.style.transform = `translate3d(${width + effDx}px, 0, 0)`;
         if (els.slotNext) els.slotNext.style.visibility = 'hidden';
       } else {
         if (els.slotNext) els.slotNext.style.visibility = 'hidden';
@@ -1587,8 +1612,16 @@ function setupMushafSwipe() {
     const vx = dx / dt;
     const p = state.reader.page;
 
-    const goNext = dx < 0 && p < 604 && (Math.abs(dx) > width * 0.18 || (vx < -0.28 && Math.abs(dx) > 18));
-    const goPrev = dx > 0 && p > 1 && (Math.abs(dx) > width * 0.18 || (vx > 0.28 && Math.abs(dx) > 18));
+    const goNext = dx > 0 && p < 604 && (Math.abs(dx) > width * 0.18 || (vx > 0.28 && Math.abs(dx) > 18));
+    const goPrev = dx < 0 && p > 1 && (Math.abs(dx) > width * 0.18 || (vx < -0.28 && Math.abs(dx) > 18));
+
+    // نمسح علامة السحب بعد لحظة حتى لا تُلغي أول نقرة تالية على الصفحة
+    if (didSwipe || longPressFired) {
+      setTimeout(() => {
+        didSwipe = false;
+        longPressFired = false;
+      }, 320);
+    }
 
     if (goNext) {
       flipToPage(p + 1, 1, { fromDrag: true });
@@ -1597,12 +1630,12 @@ function setupMushafSwipe() {
     } else {
       els.slotCurr.style.transition = 'transform 0.22s cubic-bezier(0.22, 0.8, 0.28, 1)';
       els.slotCurr.style.transform = 'translate3d(0, 0, 0)';
-      if (dx < 0 && els.slotNext) {
+      if (dx > 0 && els.slotNext) {
         els.slotNext.style.transition = 'transform 0.22s cubic-bezier(0.22, 0.8, 0.28, 1)';
-        els.slotNext.style.transform = `translate3d(${width}px, 0, 0)`;
-      } else if (dx > 0 && els.slotPrev) {
+        els.slotNext.style.transform = `translate3d(${-width}px, 0, 0)`;
+      } else if (dx < 0 && els.slotPrev) {
         els.slotPrev.style.transition = 'transform 0.22s cubic-bezier(0.22, 0.8, 0.28, 1)';
-        els.slotPrev.style.transform = `translate3d(${-width}px, 0, 0)`;
+        els.slotPrev.style.transform = `translate3d(${width}px, 0, 0)`;
       }
       if (els.foldShadow) els.foldShadow.style.opacity = '0';
       setTimeout(() => {
