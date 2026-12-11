@@ -1618,6 +1618,12 @@ svg { display: block; }
 .reader-bar .icon-btn:active { background: var(--mushaf-pill-bg); }
 .reader-bar .icon-btn.on { color: var(--gold); }
 
+/* زر تبديل طريقة التمرير: أيقونة تُظهر الاتجاه الذي ستنتقل إليه */
+#reader-flow-btn .flow-icon-h { display: none; }
+.reader.flow-mode #reader-flow-btn .flow-icon-h { display: block; }
+.reader.flow-mode #reader-flow-btn .flow-icon-v { display: none; }
+.reader:not(.mushaf-mode) #reader-flow-btn { display: none; }
+
 .reader-title { min-width: 0; text-align: center; }
 .reader-title h2 {
   margin: 0;
@@ -2488,6 +2494,8 @@ html[data-theme="light"] .theme-option { background: rgba(255, 255, 255, 0.65); 
 .reader.mushaf-mode .reader-scroll {
   scrollbar-width: none;
   -ms-overflow-style: none;
+  /* الصفحة نفسها ثابتة المقاس، والنص الطويل يمرر داخل الصفحة فقط */
+  overflow: hidden;
 }
 .reader.mushaf-mode .reader-scroll::-webkit-scrollbar { width: 0; height: 0; }
 
@@ -2535,6 +2543,85 @@ html[data-theme="light"] .theme-option { background: rgba(255, 255, 255, 0.65); 
 .mushaf-body {
   display: flow-root;
   width: 100%;
+}
+
+/* إطار الصفحة ثابت المقاس، والنص الزائد يُمرَّر داخل الصفحة نفسها */
+.reader.mushaf-mode .mushaf-page {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.reader.mushaf-mode .mushaf-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.reader.mushaf-mode .mushaf-body::-webkit-scrollbar { width: 0; height: 0; }
+
+/* ---------- وضع التمرير المتصل: الصفحات أسفل بعضها ---------- */
+.mushaf-flow {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  background: var(--paper);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.mushaf-flow::-webkit-scrollbar { width: 0; height: 0; }
+.reader.flow-mode .mushaf-flow { display: block; }
+.reader.flow-mode .mushaf-slot,
+.reader.flow-mode .page-fold-shadow { display: none !important; }
+
+.mushaf-flow-track {
+  position: relative;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 0 12px calc(var(--safe-bottom) + 26px);
+}
+/* مساحة ثابتة أعلى الصفحات أسفل الشريط العلوي */
+.mushaf-flow-track::before {
+  content: "";
+  display: block;
+  height: calc(var(--safe-top) + 64px);
+}
+.mushaf-flow .mushaf-page {
+  height: auto;
+  min-height: 0;
+  margin: 0 0 14px;
+  padding: 16px 15px;
+  border-radius: 10px;
+  overflow: visible;
+  display: block;
+}
+.mushaf-flow .mushaf-body {
+  overflow: visible;
+  display: flow-root;
+  flex: none;
+  min-height: 0;
+}
+
+/* خط عريض اختياري لنص القرآن */
+html.quran-bold .mushaf-page,
+html.quran-bold .mushaf-page .ayah,
+html.quran-bold .mushaf-surah-head span,
+html.quran-bold .mushaf-basmala,
+html.quran-bold .ayahs .ayah,
+html.quran-bold #reader-heading {
+  font-weight: 700;
+  -webkit-text-stroke: 0.35px currentColor;
+  text-shadow: 0 0 0.45px currentColor;
 }
 
 /* زخارف الأركان الأربعة لصفحة المصحف */
@@ -2971,6 +3058,28 @@ html[data-theme="light"] .index-page { background: rgba(255, 255, 255, 0.65); bo
 .font-controls { display: flex; align-items: center; gap: 12px; }
 .font-controls input[type="range"] { flex: 1; accent-color: var(--gold); min-width: 0; }
 .font-hint { margin-top: 12px; text-align: center; }
+
+/* سماكة الخط */
+.font-bold-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+.font-bold-row .btn { display: inline-flex; align-items: center; gap: 8px; }
+.font-bold-row .btn b { font-family: "Amiri Quran", serif; font-size: 1.05rem; line-height: 1; }
+.font-bold-row .btn.on {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: var(--mushaf-pill-bg);
+}
+.font-bold-row .tiny { flex: 1; text-align: left; }
+.font-preview.bold {
+  font-weight: 700;
+  -webkit-text-stroke: 0.35px currentColor;
+  text-shadow: 0 0 0.45px currentColor;
+}
 
 /* ===================== أوضاع قراءة المصحف ===================== */
 .tools-font-btns .btn.on {

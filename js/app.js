@@ -115,7 +115,8 @@ const state = {
   quranPromise: null,
   view: 'home',
   theme: store.get('theme', 'classic'),
-  appFont: clamp(+store.get('appFont', 100) || 100, 90, 125),
+  appFont: clamp(+store.get('appFont', 100) || 100, 90, 160),
+  quranBold: store.get('quranBold', false) === true,
   filter: ['all', 'juz', 'pages'].includes(store.get('quranFilter')) ? store.get('quranFilter') : 'all',
   query: '',
   tasbih: null,
@@ -136,6 +137,9 @@ const state = {
     display: ['current', 'day', 'night'].includes(store.get('readerDisplay'))
       ? store.get('readerDisplay')
       : 'current',
+    flow: store.get('readerFlow') === 'scroll' ? 'scroll' : 'page',
+    baseSize: 0,
+    flowBuilt: false,
     controlsHidden: false,
     hudTimer: null,
     flipLock: false,
@@ -175,6 +179,7 @@ const state = {
 const els = {
   toast: null, sheet: null, sheetContent: null, reader: null, readerScroll: null, ayahs: null,
   ayahsPrev: null, ayahsNext: null, mushafStage: null, slotPrev: null, slotCurr: null, slotNext: null,
+  flow: null, flowTrack: null,
   foldShadow: null, mushafHud: null, mushafHudText: null,
   readerName: null, readerMeta: null, readerHeading: null, basmala: null, player: null,
   playerAyah: null, playIcon: null, pauseIcon: null, compass: null, rose: null, arm: null, pin: null,
@@ -243,19 +248,43 @@ function openThemeSheet() {
 /* ---------------------------- حجم خط التطبيق ----------------------------- */
 
 function applyAppFont(scale, { silent = false } = {}) {
-  scale = Math.round(clamp(+scale || 100, 90, 125));
+  scale = Math.round(clamp(+scale || 100, 90, 160));
   state.appFont = scale;
-  document.documentElement.style.fontSize = scale + '%';
-  document.documentElement.style.setProperty('--app-scale', String(scale / 100));
+  // واجهة التطبيق تكبر حتى ١٢٥٪، وما فوق ذلك يخصّ نص القرآن وحده
+  const uiScale = Math.min(scale, 125);
+  document.documentElement.style.fontSize = uiScale + '%';
+  document.documentElement.style.setProperty('--app-scale', String(uiScale / 100));
   store.set('appFont', scale);
   applyQuranSize();
-  if (els.reader && els.reader.classList.contains('open')) fitMushafPages();
+  if (els.reader && els.reader.classList.contains('open')) {
+    if (state.reader.flow === 'scroll' && els.reader.classList.contains('flow-mode')) {
+      applyFlowFont();
+      requestAnimationFrame(() => scrollFlowTo(state.reader.page || 1));
+    } else {
+      fitMushafPages();
+    }
+  }
   const btn = $('#btn-font');
   if (btn) {
     btn.setAttribute('aria-label', `حجم الخط: ${ar(scale)}٪`);
     btn.title = `حجم الخط: ${ar(scale)}٪`;
   }
-  if (!silent) toast(`حجم خط التطبيق: ${ar(scale)}٪`);
+  if (!silent) toast(`حجم الخط: ${ar(scale)}٪`);
+}
+
+function applyQuranBold(on, { silent = true } = {}) {
+  state.quranBold = !!on;
+  store.set('quranBold', state.quranBold);
+  document.documentElement.classList.toggle('quran-bold', state.quranBold);
+  if (els.reader && els.reader.classList.contains('open') && state.reader.mushaf) {
+    if (state.reader.flow === 'scroll' && els.reader.classList.contains('flow-mode')) {
+      applyFlowFont();
+      requestAnimationFrame(() => scrollFlowTo(state.reader.page || 1));
+    } else {
+      fitMushafPages();
+    }
+  }
+  if (!silent) toast(state.quranBold ? 'تم تفعيل الخط العريض' : 'تمت العودة للخط العادي');
 }
 
 function applyQuranSize() {
@@ -267,23 +296,31 @@ function applyQuranSize() {
 function openFontSheet() {
   openSheet(
     `<h3 id="sheet-title">حجم الخط</h3>
-     <p class="sub">اختر حجمًا مريحًا للقراءة. يُطبَّق على التطبيق كاملًا ويُحفظ تلقائيًا ليعود كما هو في كل مرة.</p>
-     <div class="font-preview" id="font-preview">
+     <p class="sub">اختر حجمًا مريحًا للقراءة. يُطبَّق على التطبيق والمصحف ويُحفظ تلقائيًا ليعود كما هو في كل مرة.</p>
+     <div class="font-preview${state.quranBold ? ' bold' : ''}" id="font-preview">
        <span>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
        <small>${ar(state.appFont)}٪</small>
      </div>
      <div class="font-controls">
-       <button class="btn ghost small" data-font-step="-5" aria-label="تصغير الخط">أ−</button>
-       <input id="app-font-range" type="range" min="90" max="125" step="5" value="${state.appFont}" aria-label="حجم خط التطبيق">
-       <button class="btn ghost small" data-font-step="5" aria-label="تكبير الخط">أ+</button>
+       <button class="btn ghost small" data-font-step="-10" aria-label="تصغير الخط">أ−</button>
+       <input id="app-font-range" type="range" min="90" max="160" step="5" value="${state.appFont}" aria-label="حجم خط التطبيق">
+       <button class="btn ghost small" data-font-step="10" aria-label="تكبير الخط">أ+</button>
+     </div>
+     <div class="font-bold-row">
+       <button class="btn ghost small${state.quranBold ? ' on' : ''}" id="sheet-bold-toggle" aria-pressed="${state.quranBold}">
+         <b>ب</b> خط عريض${state.quranBold ? ' ✓' : ''}
+       </button>
+       <span class="tiny">اجعله سميكًا إذا كان الخط رفيعًا على شاشتك.</span>
      </div>
      <div class="sheet-actions">
        <button class="btn ghost" id="app-font-reset">إعادة الضبط (١٠٠٪)</button>
      </div>
-     <p class="tiny font-hint">يمكنك أيضًا تغيير حجم نص المصحف وحده من زر «أ» داخل القارئ، ويُحفظ اختيارك كذلك.</p>`,
+     <p class="tiny font-hint">فوق ١٢٥٪ يكبّر نص المصحف فقط ويتيح التمرير داخل الصفحة. ويُحفظ اختيارك تلقائيًا.</p>`,
     (root) => {
       const range = root.querySelector('#app-font-range');
       const small = root.querySelector('#font-preview small');
+      const preview = root.querySelector('#font-preview');
+      const boldBtn = root.querySelector('#sheet-bold-toggle');
       const set = (value, silent) => {
         applyAppFont(value, { silent });
         range.value = state.appFont;
@@ -294,6 +331,14 @@ function openFontSheet() {
         const step = e.target.closest('[data-font-step]');
         if (step) {
           set(state.appFont + +step.dataset.fontStep, true);
+          return;
+        }
+        if (e.target.closest('#sheet-bold-toggle')) {
+          applyQuranBold(!state.quranBold);
+          boldBtn.classList.toggle('on', state.quranBold);
+          boldBtn.setAttribute('aria-pressed', String(state.quranBold));
+          boldBtn.innerHTML = `<b>ب</b> خط عريض${state.quranBold ? ' ✓' : ''}`;
+          preview.classList.toggle('bold', state.quranBold);
           return;
         }
         if (e.target.closest('#app-font-reset')) set(100, true);
@@ -1062,8 +1107,7 @@ function setReaderControlsHidden(hidden) {
     const tools = $('#reader-tools');
     if (tools) tools.hidden = true;
   }
-  // إعادة ضبط الخط لملء المساحة المتاحة بعد ظهور/اختفاء الشريط (إطار الصفحة ثابت)
-  if (state.reader.mushaf) requestAnimationFrame(() => fitMushafPages());
+  // إطار الصفحة والنص ثابتان: لا نعيد ضبط الخط عند إظهار/إخفاء الشريط
 }
 
 function pageOfAyah(s, a) {
@@ -1132,7 +1176,16 @@ function openPage(p, anchor, opts) {
   store.set('readerMushaf', true);
   applyReaderMode();
   showReaderShell();
-  renderMushafPage(p, anchor, opts);
+  if (state.reader.flow === 'scroll') {
+    // نضبط حجم الصفحة أولًا ليكون خط التمرير المتصل بنفس حجم خط وضع الصفحات
+    if (!state.reader.baseSize) {
+      els.reader.classList.remove('flow-mode');
+      renderMushafPage(p, anchor, { ...(opts || {}), silentHud: true });
+    }
+    enterFlow(p, anchor);
+  } else {
+    renderMushafPage(p, anchor, opts);
+  }
   if (location.hash !== `#p${p}`) history.replaceState(null, '', `#p${p}`);
 }
 
@@ -1168,7 +1221,15 @@ function openReader(n, targetAyah) {
 
   if (state.reader.mushaf && state.quranMeta) {
     const p = pageOfAyah(n, state.reader.ayah);
-    renderMushafPage(p, { s: n, a: state.reader.ayah });
+    if (state.reader.flow === 'scroll') {
+      if (!state.reader.baseSize) {
+        els.reader.classList.remove('flow-mode');
+        renderMushafPage(p, { s: n, a: state.reader.ayah }, { silentHud: true });
+      }
+      enterFlow(p, { s: n, a: state.reader.ayah });
+    } else {
+      renderMushafPage(p, { s: n, a: state.reader.ayah });
+    }
     if (location.hash !== `#p${p}`) history.replaceState(null, '', `#p${p}`);
   } else {
     renderSurahPage(n, state.reader.ayah);
@@ -1187,6 +1248,40 @@ function applyReaderMode() {
   }
   const lbl = $('#reader-mushaf-label');
   if (lbl) lbl.textContent = state.reader.mushaf ? 'صفحات المصحف ✓' : 'عرض السورة متصلة';
+  applyReaderFlowUI();
+}
+
+function applyReaderFlowUI() {
+  if (!els.reader) return;
+  const on = !!state.reader.mushaf && state.reader.flow === 'scroll';
+  els.reader.classList.toggle('flow-mode', on);
+  const btn = $('#reader-flow-btn');
+  if (btn) {
+    btn.hidden = !state.reader.mushaf;
+    btn.classList.toggle('on', on);
+    btn.setAttribute(
+      'aria-label',
+      on ? 'التبديل إلى تقليب الصفحات يمينًا ويسارًا' : 'التبديل إلى التمرير المتصل أعلى وأسفل'
+    );
+    btn.title = btn.getAttribute('aria-label');
+  }
+}
+
+function setReaderFlow(mode, { silent = false } = {}) {
+  mode = mode === 'scroll' ? 'scroll' : 'page';
+  state.reader.flow = mode;
+  store.set('readerFlow', mode);
+  applyReaderFlowUI();
+  if (!silent) {
+    toast(mode === 'scroll' ? 'وضع التمرير: اسحب أعلى وأسفل' : 'وضع الصفحات: اسحب يمينًا ويسارًا');
+  }
+  if (!els.reader.classList.contains('open') || !state.reader.mushaf) return;
+  if (mode === 'scroll') {
+    enterFlow(state.reader.page);
+  } else {
+    els.reader.classList.remove('flow-mode');
+    renderMushafPage(state.reader.page, { s: state.reader.surah, a: state.reader.ayah }, { silentHud: true });
+  }
 }
 
 function setReaderMushaf(on) {
@@ -1196,9 +1291,11 @@ function setReaderMushaf(on) {
   if (!els.reader.classList.contains('open')) return;
   if (state.reader.mushaf && state.quranMeta) {
     const p = pageOfAyah(state.reader.surah, state.reader.ayah);
-    renderMushafPage(p, { s: state.reader.surah, a: state.reader.ayah });
+    if (state.reader.flow === 'scroll') enterFlow(p, { s: state.reader.surah, a: state.reader.ayah });
+    else renderMushafPage(p, { s: state.reader.surah, a: state.reader.ayah });
     history.replaceState(null, '', `#p${p}`);
   } else {
+    els.reader.classList.remove('flow-mode');
     setReaderControlsHidden(false);
     renderSurahPage(state.reader.surah, state.reader.ayah);
     const a = state.reader.ayah;
@@ -1332,7 +1429,8 @@ function renderMushafPage(p, anchor, { silentHud = false } = {}) {
   });
 }
 
-/* ملء صفحة المصحف بالكامل: أكبر حجم خط يدخل بالنص كله، مع هامش صغير فقط */
+/* ملء صفحة المصحف بالكامل: أكبر حجم خط يدخل بالنص كله، مع هامش صغير فقط.
+   إطار الصفحة يبقى ثابت المقاس دائمًا، والنص الزائد يُمرَّر داخل الصفحة. */
 function fitMushafPage(pageEl) {
   const scroll = pageEl.closest('.reader-scroll, .mushaf-slot-scroll');
   const paper = pageEl.closest('.reader-paper');
@@ -1346,13 +1444,14 @@ function fitMushafPage(pageEl) {
   );
   if (!(frameH > 120)) return;
   const margin = 10;
-  // عند ظهور الشريط العلوي نبدأ النص تحته، وعند إخفائه نملأ الصفحة من أعلاها
+  // مساحة الشريط العلوي محجوزة دائمًا حتى لا يتغيّر حجم الصفحة أو موضع النص عند إخفاء الشريط
   const barEl = $('.reader-bar');
   const barH = barEl ? barEl.offsetHeight : 0;
-  const topPad = !state.reader.controlsHidden && barH ? barH + margin : margin;
-  const availText = Math.max(60, frameH - topPad - margin - 4);
+  const topPad = barH ? barH + margin : margin;
+  const availText = Math.max(60, frameH - topPad - margin - 6);
 
-  // نقيس ارتفاع النص بمسافة رأسية صفرية حتى يكون القياس مستقلًا عن ارتفاع الصفحة
+  // نقيس ارتفاع النص قبل تثبيت ارتفاع الصفحة
+  pageEl.style.height = '';
   pageEl.style.minHeight = '';
   pageEl.style.paddingTop = '0px';
   pageEl.style.paddingBottom = '0px';
@@ -1366,12 +1465,12 @@ function fitMushafPage(pageEl) {
   };
   // أكبر حجم خط يملأ المساحة المتاحة بلا تجاوز (حتى الصفحات القصيرة يكبر خطها لتملأ الصفحة)
   let lo = 8;
-  let hi = 48;
+  let hi = 64;
   let fill = lo;
   if (heightAt(hi) <= availText) {
     fill = hi;
   } else {
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 9; i++) {
       const mid = (lo + hi) / 2;
       if (heightAt(mid) <= availText) {
         fill = mid;
@@ -1381,9 +1480,10 @@ function fitMushafPage(pageEl) {
       }
     }
   }
-  // مفتاح حجم الخط يكبّر/يصغّر النص فوق الملء التلقائي، وقد يزيد عن الشاشة فيسمح بالتمرير
-  const zoom = clamp((state.appFont || 100) / 100, 0.9, 1.25);
-  applySize(clamp(fill * zoom, 8, 60));
+  if (+pageEl.dataset.page === state.reader.page) state.reader.baseSize = fill;
+  // مفتاح حجم الخط يكبّر/يصغّر النص فوق الملء التلقائي (حتى ١٦٠٪)، ويتيح التمرير داخل الصفحة عند الحاجة
+  const zoom = clamp((state.appFont || 100) / 100, 0.9, 1.6);
+  applySize(clamp(fill * zoom, 8, 76));
   // توزيع الفراغ المتبقي على تباعد الأسطر حتى تمتلئ الصفحة تمامًا من أعلى وأسفل
   let line = BASE_LINE;
   if (body.getBoundingClientRect().height < availText - 4) {
@@ -1404,13 +1504,230 @@ function fitMushafPage(pageEl) {
   pageEl.style.setProperty('--mushaf-line', line.toFixed(3));
   pageEl.style.paddingTop = topPad + 'px';
   pageEl.style.paddingBottom = margin + 'px';
-  pageEl.style.minHeight = frameH + 'px';
+  pageEl.style.height = frameH + 'px';
+  pageEl.scrollTop = 0;
+  body.scrollTop = 0;
 }
 
 function fitMushafPages() {
   if (!els.reader || !els.reader.classList.contains('open')) return;
   if (!state.reader.mushaf) return;
-  $$('.mushaf-page', els.reader).forEach((el) => fitMushafPage(el));
+  if (els.reader.classList.contains('flow-mode')) return;
+  $$('.mushaf-slot .mushaf-page', els.reader).forEach((el) => fitMushafPage(el));
+}
+
+/* ---------------- وضع التمرير المتصل: الصفحات أسفل بعضها ---------------- */
+
+let flowScrollRaf = 0;
+let flowSaveTimer = 0;
+
+function applyFlowFont() {
+  if (!els.flow) return;
+  const zoom = clamp((state.appFont || 100) / 100, 0.9, 1.6);
+  const base = Math.max(state.reader.baseSize || 0, 18);
+  const px = clamp(base * zoom, 8, 76);
+  els.flow.style.setProperty('--quran-size', px.toFixed(1) + 'px');
+}
+
+function buildFlowPages() {
+  if (state.reader.flowBuilt) return true;
+  if (!els.flowTrack || !state.quran || !state.quranMeta || !state.quranFlat) return false;
+  const parts = [];
+  for (let p = 1; p <= 604; p++) {
+    const html = buildMushafPageHtml(p, { includeIds: false });
+    if (html) parts.push(html);
+  }
+  els.flowTrack.innerHTML = parts.join('');
+  state.reader.flowBuilt = true;
+  return true;
+}
+
+function flowPageEl(p) {
+  if (!els.flowTrack) return null;
+  return els.flowTrack.children[p - 1] || null;
+}
+
+function flowBarOffset() {
+  const bar = $('.reader-bar');
+  return (bar ? bar.offsetHeight : 0) + 12;
+}
+
+function scrollFlowTo(p, { smooth = false } = {}) {
+  const el = flowPageEl(p);
+  if (!el || !els.flow) return;
+  const delta = el.getBoundingClientRect().top - els.flow.getBoundingClientRect().top;
+  const top = Math.max(0, els.flow.scrollTop + delta - flowBarOffset());
+  try {
+    els.flow.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+  } catch (e) {
+    els.flow.scrollTop = top;
+  }
+}
+
+function flowPageAtScroll() {
+  if (!els.flowTrack || !els.flowTrack.children.length) return state.reader.page || 1;
+  const y = (els.flow ? els.flow.scrollTop : 0) + flowBarOffset() + 2;
+  const kids = els.flowTrack.children;
+  let lo = 0;
+  let hi = kids.length - 1;
+  let best = 0;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (kids[mid].offsetTop <= y) {
+      best = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return best + 1;
+}
+
+function flowAyahEl(s, a) {
+  if (!els.flow) return null;
+  return $(`.mushaf-flow .ayah[data-s="${s}"][data-a="${a}"]`);
+}
+
+function syncReaderToPage(p, { anchor = null } = {}) {
+  if (!state.quranMeta) return;
+  const meta = state.quranMeta.pages[p - 1];
+  const { start } = pageRange(p);
+  const item = state.quranFlat && state.quranFlat[start];
+  state.reader.page = p;
+  if (item) {
+    state.reader.surah = item.s;
+    state.reader.ayah = item.a;
+  }
+  updateMushafBar(p, meta);
+  updateReaderHeader();
+  if (item) saveLastRead(item.s, item.a, p);
+  updateBookmarkButtons();
+  if (anchor && anchor.s && anchor.a) {
+    const el = flowAyahEl(anchor.s, anchor.a);
+    if (el) {
+      el.scrollIntoView({ block: 'center' });
+      if (anchor.flash) {
+        el.classList.add('flash');
+        setTimeout(() => el.classList.remove('flash'), 2200);
+      }
+    }
+  }
+}
+
+function enterFlow(p, anchor) {
+  if (!buildFlowPages()) return;
+  els.reader.classList.add('flow-mode');
+  applyFlowFont();
+  const target = clamp(+p || state.reader.page || 1, 1, 604);
+  syncReaderToPage(target);
+  const anchorPage = anchor && anchor.s ? pageOfAyah(anchor.s, anchor.a) : 0;
+  const goAnchor = anchorPage && anchorPage !== target;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (goAnchor) {
+        scrollFlowTo(anchorPage);
+        syncReaderToPage(anchorPage, { anchor });
+      } else {
+        scrollFlowTo(target);
+        if (anchor && anchor.s) syncReaderToPage(target, { anchor });
+      }
+    });
+  });
+}
+
+function onFlowScroll() {
+  if (state.reader.flow !== 'scroll' || !els.reader.classList.contains('open')) return;
+  const p = flowPageAtScroll();
+  if (p === state.reader.page) return;
+  state.reader.page = p;
+  const meta = state.quranMeta && state.quranMeta.pages[p - 1];
+  const { start } = pageRange(p);
+  const item = state.quranFlat && state.quranFlat[start];
+  if (item) {
+    state.reader.surah = item.s;
+    state.reader.ayah = item.a;
+  }
+  updateMushafBar(p, meta);
+  updateReaderHeader();
+  updateBookmarkButtons();
+  if (item) {
+    clearTimeout(flowSaveTimer);
+    flowSaveTimer = setTimeout(() => saveLastRead(item.s, item.a, p), 700);
+  }
+  if (location.hash !== `#p${p}`) history.replaceState(null, '', `#p${p}`);
+}
+
+function setupFlowInteractions() {
+  const flow = els.flow;
+  if (!flow) return;
+  flow.addEventListener(
+    'scroll',
+    () => {
+      if (state.reader.flow !== 'scroll') return;
+      if (flowScrollRaf) return;
+      flowScrollRaf = requestAnimationFrame(() => {
+        flowScrollRaf = 0;
+        onFlowScroll();
+      });
+    },
+    { passive: true }
+  );
+
+  // ضغط مطوّل على الآية لتشغيل التلاوة، ونقرة عادية لإظهار/إخفاء الشريط
+  let pressTimer = null;
+  let startX = 0;
+  let startY = 0;
+  let longFired = false;
+  const cancelPress = () => {
+    if (pressTimer) {
+      clearTimeout(pressTimer);
+      pressTimer = null;
+    }
+  };
+  flow.addEventListener(
+    'touchstart',
+    (e) => {
+      if (state.reader.flow !== 'scroll' || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      startX = t.clientX;
+      startY = t.clientY;
+      longFired = false;
+      const ayahEl = e.target.closest('.ayah');
+      if (!ayahEl || e.target.closest('.ayah-num')) return;
+      cancelPress();
+      pressTimer = setTimeout(() => {
+        pressTimer = null;
+        longFired = true;
+        if (navigator.vibrate) try { navigator.vibrate(14); } catch (err) {}
+        playAyah(+ayahEl.dataset.s || state.reader.surah, +ayahEl.dataset.a || 1);
+      }, 430);
+    },
+    { passive: true }
+  );
+  flow.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!pressTimer) return;
+      const t = e.touches[0];
+      if (Math.hypot(t.clientX - startX, t.clientY - startY) > 10) cancelPress();
+    },
+    { passive: true }
+  );
+  flow.addEventListener('touchend', () => {
+    cancelPress();
+    if (longFired) setTimeout(() => { longFired = false; }, 360);
+  }, { passive: true });
+  flow.addEventListener('touchcancel', () => {
+    cancelPress();
+    longFired = false;
+  }, { passive: true });
+  flow.addEventListener('click', (e) => {
+    if (longFired) {
+      e.stopPropagation();
+      e.preventDefault();
+      longFired = false;
+    }
+  }, true);
 }
 
 function resetStageSlots() {
@@ -1510,7 +1827,7 @@ function setupMushafSwipe() {
   };
 
   const beginDrag = (x, y, target, type) => {
-    if (state.reader.flipLock || !state.reader.mushaf) return false;
+    if (state.reader.flipLock || !state.reader.mushaf || state.reader.flow === 'scroll') return false;
     if (target.closest('.reader-bar, .mushaf-bottom-bar, .reader-tools, .player')) return false;
 
     active = true;
@@ -1736,6 +2053,13 @@ function changePage(delta) {
   if (!state.reader.mushaf) return;
   const target = clamp(state.reader.page + delta, 1, 604);
   if (target === state.reader.page) return;
+  if (state.reader.flow === 'scroll') {
+    scrollFlowTo(target, { smooth: true });
+    syncReaderToPage(target);
+    updateMushafBar(target, state.quranMeta && state.quranMeta.pages[target - 1]);
+    if (location.hash !== `#p${target}`) history.replaceState(null, '', `#p${target}`);
+    return;
+  }
   flipToPage(target, delta > 0 ? 1 : -1);
 }
 
@@ -2108,7 +2432,12 @@ function updateReaderHeader() {
 function markActiveAyah(s, a, scroll = false) {
   $$('.ayah.active').forEach((el) => el.classList.remove('active'));
   if (!a) return;
-  const el = state.reader.mushaf ? $('#a-' + s + '-' + a) : $('#a-' + a);
+  const el =
+    state.reader.flow === 'scroll'
+      ? flowAyahEl(s, a)
+      : state.reader.mushaf
+        ? $('#a-' + s + '-' + a)
+        : $('#a-' + a);
   if (el) {
     el.classList.add('active');
     if (scroll) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -2123,7 +2452,13 @@ function playAyah(s, a) {
 
   if (els.reader.classList.contains('open') && state.reader.mushaf && state.quranMeta) {
     const p = pageOfAyah(s, a);
-    if (p !== state.reader.page) {
+    if (state.reader.flow === 'scroll') {
+      if (p !== state.reader.page) {
+        scrollFlowTo(p, { smooth: true });
+        syncReaderToPage(p);
+        if (location.hash !== `#p${p}`) history.replaceState(null, '', `#p${p}`);
+      }
+    } else if (p !== state.reader.page) {
       renderMushafPage(p, { s, a }, { silentHud: true });
       if (location.hash !== `#p${p}`) history.replaceState(null, '', `#p${p}`);
     }
@@ -3954,11 +4289,18 @@ function bindEvents() {
   $('#reader-next-page').addEventListener('click', () => changePage(1));
   const barPageBtn = $('#reader-bar-page-btn');
   if (barPageBtn) barPageBtn.addEventListener('click', openPageJump);
+  const flowBtn = $('#reader-flow-btn');
+  if (flowBtn) {
+    flowBtn.addEventListener('click', () => {
+      setReaderFlow(state.reader.flow === 'scroll' ? 'page' : 'scroll');
+    });
+  }
 
   $('#prev-surah').addEventListener('click', () => changeSurah(-1));
   $('#next-surah').addEventListener('click', () => changeSurah(1));
 
   setupMushafSwipe();
+  setupFlowInteractions();
 
   // الصوت
   const audioBtn = $('#reader-audio-btn');
@@ -4130,6 +4472,8 @@ function init() {
   els.foldShadow = $('#page-fold-shadow');
   els.mushafHud = $('#mushaf-hud');
   els.mushafHudText = $('#mushaf-hud-text');
+  els.flow = $('#mushaf-flow');
+  els.flowTrack = $('#mushaf-flow-track');
   els.basmala = $('#reader-basmala');
   els.player = $('#player');
   els.playerAyah = $('#player-ayah');
@@ -4191,6 +4535,7 @@ function init() {
   store.del('readerNight');
   store.del('readerBrightness');
   applyAppFont(state.appFont, { silent: true });
+  applyQuranBold(state.quranBold, { silent: true });
   applyQuranSize();
   applyReaderDisplay(state.reader.display, { silent: true });
   syncFilterChips();
