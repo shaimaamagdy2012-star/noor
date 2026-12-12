@@ -190,6 +190,7 @@ const els = {
   qiblaStatus: null, qiblaBearing: null, qiblaDistance: null, qiblaHint: null,
   counter: null, counterNum: null, counterTarget: null, ringFill: null, dhikrTitle: null,
   dhikrNote: null, dhikrChips: null, tasbihStage: null, dhikrRoundNow: null, dhikrRoundDone: null,
+  tasbihResetAll: null,
   adhkarList: null, adhkarProgress: null, adhkarNote: null,
   dailyBackdrop: null, dailyText: null, dailyRef: null, dailyEyebrow: null,
   prayerAlert: null, prayerAlertName: null, prayerAlertText: null,
@@ -3643,6 +3644,9 @@ function renderTasbih() {
   const { items, total } = state.tasbih;
   $('#tasbih-total').textContent = ar(total);
   $('#home-total-tasbih').textContent = ar(total);
+  if (els.tasbihResetAll) {
+    els.tasbihResetAll.disabled = !(total > 0 || items.some((it) => it.count > 0 || it.round > 0));
+  }
 
   const chips = els.dhikrChips;
   if (!items.length) {
@@ -3743,6 +3747,29 @@ function resetDhikr() {
       saveTasbih();
       renderTasbih();
       toast('تم تصفير العدّاد');
+    },
+  });
+}
+
+function resetAllTasbih() {
+  if (!state.tasbih) return;
+  const { items, total } = state.tasbih;
+  if (!(total > 0 || items.some((it) => it.count > 0 || it.round > 0))) return;
+  openDialog({
+    title: 'تصفير جميع التسابيح',
+    message:
+      'سيتم تصفير عدادات جميع الأذكار وجولاتها وإجمالي التسابيح. ستبقى قائمة الأذكار وأهدافها كما هي.',
+    confirmText: 'تصفير الكل',
+    danger: true,
+    onConfirm: () => {
+      items.forEach((it) => {
+        it.count = 0;
+        it.round = 0;
+      });
+      state.tasbih.total = 0;
+      saveTasbih();
+      renderTasbih();
+      toast('تم تصفير جميع التسابيح');
     },
   });
 }
@@ -4543,6 +4570,7 @@ function bindEvents() {
     if (it) openDhikrForm(it);
   });
   $('#tasbih-reset').addEventListener('click', resetDhikr);
+  $('#tasbih-reset-all').addEventListener('click', resetAllTasbih);
   $('#tasbih-undo').addEventListener('click', undoDhikr);
   els.counter.addEventListener('click', incrementTasbih);
 
@@ -4653,6 +4681,7 @@ function init() {
   els.tasbihStage = $('#tasbih-stage');
   els.dhikrRoundNow = $('#dhikr-round-now');
   els.dhikrRoundDone = $('#dhikr-round-done');
+  els.tasbihResetAll = $('#tasbih-reset-all');
   els.adhkarList = $('#adhkar-list');
   els.adhkarProgress = $('#adhkar-progress');
   els.adhkarNote = $('#adhkar-note');

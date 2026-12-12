@@ -880,6 +880,25 @@ svg { display: block; }
 }
 .tasbih-total span { font-size: 0.8rem; color: var(--muted); }
 .tasbih-total b { font-size: 1.15rem; color: var(--gold-soft); }
+.tasbih-total-side { display: flex; align-items: center; gap: 10px; }
+.tasbih-reset-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(214, 84, 84, 0.35);
+  background: rgba(214, 84, 84, 0.08);
+  color: #ffb9b9;
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.15s, transform 0.12s;
+}
+.tasbih-reset-all svg { width: 13px; height: 13px; }
+.tasbih-reset-all:active { transform: scale(0.96); }
+.tasbih-reset-all:disabled { opacity: 0.38; pointer-events: none; }
 
 .dhikr-chips {
   display: flex;
@@ -2311,6 +2330,11 @@ html[data-theme="light"] .btn.gold,
 html[data-theme="light"] .btn.primary { background: linear-gradient(135deg, #e7c978, #c39d3c 55%, #a8862f); color: #221b09; }
 html[data-theme="light"] .btn.ghost { background: rgba(255, 255, 255, 0.55); color: var(--cream); }
 html[data-theme="light"] .btn.danger { color: #a12b2b; }
+html[data-theme="light"] .tasbih-reset-all {
+  color: #a12b2b;
+  border-color: rgba(161, 43, 43, 0.3);
+  background: rgba(161, 43, 43, 0.06);
+}
 html[data-theme="light"] .chip,
 html[data-theme="light"] .seg,
 html[data-theme="light"] .info-card,
