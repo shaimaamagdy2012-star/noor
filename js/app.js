@@ -141,6 +141,9 @@ const state = {
     baseSize: 0,
     baseLine: 2.0,
     flowBuilt: false,
+    flowHeights: {},
+    flowWinFrom: 0,
+    flowWinTo: 0,
     controlsHidden: false,
     hudTimer: null,
     flipLock: false,
@@ -1553,18 +1556,35 @@ function applyFlowFont() {
   const line = cur ? (getComputedStyle(cur).getPropertyValue('--mushaf-line') || '').trim() : '';
   const saved = state.reader.baseLine ? String(state.reader.baseLine) : '';
   els.flow.style.setProperty('--mushaf-line', line || saved || '2.15');
+  // تغيّر حجم الخط يعني تغيّر ارتفاع كل الصفحات، فنصفّر القياسات ونعيد رسم النافذة الحالية
+  resetFlowHeights();
 }
 
+function flowEstimatedHeight() {
+  const vh = els.flow && els.flow.clientHeight ? els.flow.clientHeight : window.innerHeight || 700;
+  const zoom = clamp((state.appFont || 100) / 100, 0.9, 1.6);
+  return Math.round(clamp(vh * 1.32 * zoom, 340, 2600));
+}
+
+/*
+ * لا ننشئ محتوى الصفحات الـ٦٠٤ كلها مرة واحدة (كان يستهلك ذاكرة ضخمة ويُسقط الصفحة على iPhone).
+ * ننشئ عناصر فارغة بارتفاع تقديري، ثم نرسم فقط الصفحات القريبة من موضع القراءة.
+ */
 function buildFlowPages() {
   if (state.reader.flowBuilt) return true;
   if (!els.flowTrack || !state.quran || !state.quranMeta || !state.quranFlat) return false;
+  const h = flowEstimatedHeight();
   const parts = [];
   for (let p = 1; p <= 604; p++) {
-    const html = buildMushafPageHtml(p, { includeIds: false });
-    if (html) parts.push(html);
+    parts.push(
+      `<div class="mushaf-page flow-page" data-page="${p}" data-rendered="0" style="height:${h}px"></div>`
+    );
   }
   els.flowTrack.innerHTML = parts.join('');
   state.reader.flowBuilt = true;
+  state.reader.flowHeights = {};
+  state.reader.flowWinFrom = 0;
+  state.reader.flowWinTo = 0;
   return true;
 }
 
@@ -1582,9 +1602,84 @@ function flowBarOffset() {
   return safe + 6;
 }
 
+function renderFlowPage(p) {
+  const el = flowPageEl(p);
+  if (!el || el.dataset.rendered === '1') return false;
+  const html = buildMushafPageHtml(p, { includeIds: false });
+  if (!html) return false;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  const src = tmp.firstElementChild;
+  if (!src) return false;
+  el.style.height = '';
+  el.innerHTML = src.innerHTML;
+  el.dataset.rendered = '1';
+  return true;
+}
+
+function clearFlowPage(p) {
+  const el = flowPageEl(p);
+  if (!el || el.dataset.rendered !== '1') return;
+  const h = Math.round(el.getBoundingClientRect().height);
+  if (h > 0) state.reader.flowHeights[p] = h;
+  el.innerHTML = '';
+  el.dataset.rendered = '0';
+  el.style.height = (state.reader.flowHeights[p] || flowEstimatedHeight()) + 'px';
+}
+
+function resetFlowHeights() {
+  if (!els.flowTrack) return;
+  state.reader.flowHeights = {};
+  state.reader.flowWinFrom = 0;
+  state.reader.flowWinTo = 0;
+  const h = flowEstimatedHeight();
+  const kids = els.flowTrack.children;
+  for (let i = 0; i < kids.length; i++) {
+    kids[i].innerHTML = '';
+    kids[i].dataset.rendered = '0';
+    kids[i].style.height = h + 'px';
+  }
+}
+
+function ensureFlowWindow(page) {
+  if (!state.reader.flowBuilt || !els.flowTrack) return;
+  page = clamp(+page || 1, 1, 604);
+  const from = Math.max(1, page - 3);
+  const to = Math.min(604, page + 4);
+  const kids = els.flowTrack.children;
+  const scrollTop = els.flow ? els.flow.scrollTop : 0;
+  let delta = 0;
+
+  for (let p = from; p <= to; p++) {
+    const el = kids[p - 1];
+    if (!el || el.dataset.rendered === '1') continue;
+    const oldH = el.offsetHeight;
+    const oldTop = el.offsetTop;
+    if (!renderFlowPage(p)) continue;
+    // إذا كانت الصفحة المرسومة أعلى الشاشة وتغيّر ارتفاعها الفعلي، نحافظ على موضع القراءة
+    if (oldTop + oldH <= scrollTop) {
+      delta += Math.round(el.getBoundingClientRect().height) - oldH;
+    }
+  }
+  if (delta && els.flow) els.flow.scrollTop = scrollTop + delta;
+
+  const prevFrom = state.reader.flowWinFrom;
+  const prevTo = state.reader.flowWinTo;
+  if (prevFrom) {
+    for (let p = prevFrom; p <= prevTo; p++) {
+      if (p >= from && p <= to) continue;
+      clearFlowPage(p);
+    }
+  }
+  state.reader.flowWinFrom = from;
+  state.reader.flowWinTo = to;
+}
+
 function scrollFlowTo(p, { smooth = false } = {}) {
   const el = flowPageEl(p);
   if (!el || !els.flow) return;
+  // نرسم نافذة الصفحات أولًا حتى يكون موضع الصفحة الهدف دقيقًا
+  ensureFlowWindow(p);
   // offsetTop لا يتأثر بموضع التمرير الحالي، فهو أدق عند تبديل الأوضاع
   const top = Math.max(0, el.offsetTop - flowBarOffset());
   try {
@@ -1633,6 +1728,8 @@ function syncReaderToPage(p, { anchor = null } = {}) {
   if (item) saveLastRead(item.s, item.a, p);
   updateBookmarkButtons();
   if (anchor && anchor.s && anchor.a) {
+    const anchorPage = pageOfAyah(anchor.s, anchor.a);
+    if (anchorPage) ensureFlowWindow(anchorPage);
     const el = flowAyahEl(anchor.s, anchor.a);
     if (el) {
       el.scrollIntoView({ block: 'center' });
@@ -1666,7 +1763,14 @@ function enterFlow(p, anchor) {
 
 function onFlowScroll() {
   if (state.reader.flow !== 'scroll' || !els.reader.classList.contains('open')) return;
-  const p = flowPageAtScroll();
+  let p = flowPageAtScroll();
+  ensureFlowWindow(p);
+  // تصحيح ارتفاعات الصفحات قد يحرّك الموضع قليلًا، فنعيد حساب الصفحة الظاهرة
+  const after = flowPageAtScroll();
+  if (after !== p) {
+    p = after;
+    ensureFlowWindow(p);
+  }
   if (p === state.reader.page) return;
   state.reader.page = p;
   const meta = state.quranMeta && state.quranMeta.pages[p - 1];
@@ -4569,7 +4673,17 @@ function init() {
   applyReaderDisplay(state.reader.display, { silent: true });
   syncFilterChips();
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => fitMushafPages()).catch(() => {});
+    document.fonts.ready
+      .then(() => {
+        fitMushafPages();
+        // عند اكتمال تحميل الخط العثماني يتغيّر ارتفاع صفحات التمرير المتصل
+        if (state.reader.flowBuilt && state.reader.flow === 'scroll' && els.reader.classList.contains('flow-mode')) {
+          applyFlowFont();
+          scrollFlowTo(state.reader.page || 1);
+          requestAnimationFrame(() => scrollFlowTo(state.reader.page || 1));
+        }
+      })
+      .catch(() => {});
   }
 
   if (!isStandalone()) $('#btn-install').hidden = false;
