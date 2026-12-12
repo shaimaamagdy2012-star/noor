@@ -1008,6 +1008,37 @@ svg { display: block; }
   100% { transform: scale(1); }
 }
 
+.dhikr-rounds {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.round-pill {
+  min-width: 116px;
+  padding: 7px 14px 8px;
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.round-pill small { font-size: 0.66rem; color: var(--muted); }
+.round-pill b {
+  font-family: "Cairo", sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--gold-soft);
+}
+.round-pill.done {
+  border-color: rgba(212, 175, 55, 0.36);
+  background: rgba(212, 175, 55, 0.08);
+}
+.round-pill.done b { color: var(--gold-light); }
+
 .tasbih-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2287,6 +2318,7 @@ html[data-theme="light"] .adhkar-count,
 html[data-theme="light"] .adhkar-undo,
 html[data-theme="light"] .stat,
 html[data-theme="light"] .tasbih-total,
+html[data-theme="light"] .round-pill,
 html[data-theme="light"] .qibla-readout,
 html[data-theme="light"] .setting-row,
 html[data-theme="light"] .prayer-row,

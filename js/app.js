@@ -189,7 +189,7 @@ const els = {
   playerAyah: null, playIcon: null, pauseIcon: null, compass: null, rose: null, arm: null, pin: null,
   qiblaStatus: null, qiblaBearing: null, qiblaDistance: null, qiblaHint: null,
   counter: null, counterNum: null, counterTarget: null, ringFill: null, dhikrTitle: null,
-  dhikrNote: null, dhikrChips: null, tasbihStage: null,
+  dhikrNote: null, dhikrChips: null, tasbihStage: null, dhikrRoundNow: null, dhikrRoundDone: null,
   adhkarList: null, adhkarProgress: null, adhkarNote: null,
   dailyBackdrop: null, dailyText: null, dailyRef: null, dailyEyebrow: null,
   prayerAlert: null, prayerAlertName: null, prayerAlertText: null,
@@ -3586,6 +3586,7 @@ function defaultTasbih() {
       target: d.target,
       note: d.note,
       count: 0,
+      round: 0,
       custom: false,
     })),
     total: 0,
@@ -3607,6 +3608,7 @@ function loadTasbih() {
       target: clamp(parseInt(it.target, 10) || 33, 1, 100000),
       note: typeof it.note === 'string' ? it.note.slice(0, 300) : '',
       count: Math.max(0, parseInt(it.count, 10) || 0),
+      round: Math.max(0, parseInt(it.round, 10) || 0),
       custom: !!it.custom,
     }));
   saved.total = Math.max(0, parseInt(saved.total, 10) || 0);
@@ -3674,6 +3676,10 @@ function renderDhikrStage() {
   els.dhikrNote.textContent = it.note || '';
   els.counterNum.textContent = ar(it.count);
   els.counterTarget.textContent = `من ${ar(it.target)}`;
+  const roundNow = ar((it.round || 0) + 1);
+  const roundDone = ar(it.round || 0);
+  if (els.dhikrRoundNow && els.dhikrRoundNow.textContent !== roundNow) els.dhikrRoundNow.textContent = roundNow;
+  if (els.dhikrRoundDone && els.dhikrRoundDone.textContent !== roundDone) els.dhikrRoundDone.textContent = roundDone;
 
   const ratio = it.target > 0 ? Math.min(it.count / it.target, 1) : 0;
   const C = 2 * Math.PI * 118;
@@ -3685,6 +3691,22 @@ function renderDhikrStage() {
 function incrementTasbih() {
   const it = selectedDhikr();
   if (!it) return;
+
+  // عند إكمال العدد: الضغطة التالية تُسجّل جولة مكتملة وتبدأ الجولة الجديدة من ١
+  if (it.count > 0 && it.count >= it.target) {
+    it.round = (it.round || 0) + 1;
+    it.count = 1;
+    state.tasbih.total += 1;
+    saveTasbih();
+    renderTasbih();
+    ensureActiveChipVisible();
+    els.counter.classList.remove('pulse');
+    void els.counter.offsetWidth;
+    els.counter.classList.add('pulse');
+    toast(`أتممت الجولة ${ar(it.round)} — بدأت الجولة ${ar(it.round + 1)} ✦`, 3200);
+    return;
+  }
+
   it.count += 1;
   state.tasbih.total += 1;
   saveTasbih();
@@ -3696,7 +3718,7 @@ function incrementTasbih() {
   els.counter.classList.add('pulse');
 
   if (it.count === it.target) {
-    toast(`أتممت ${ar(it.target)} — تقبّل الله منك ✦`, 3200);
+    toast(`أتممت ${ar(it.target)} — تقبّل الله منك، واضغط مرة أخرى لجولة جديدة ✦`, 3600);
   }
 }
 
@@ -3714,7 +3736,7 @@ function resetDhikr() {
   if (!it) return;
   openDialog({
     title: 'إعادة العدّ',
-    message: `هل تريد تصفير عدّاد «${it.name}»؟ سيبقى إجمالي تسبيحاتك محفوظًا.`,
+    message: `هل تريد تصفير عدّاد «${it.name}»؟ سيبقى إجمالي تسبيحاتك محفوظًا، وستبقى الجولات المكتملة كما هي.`,
     confirmText: 'تصفير العدّاد',
     onConfirm: () => {
       it.count = 0;
@@ -3773,6 +3795,7 @@ function openDhikrForm(item) {
             target,
             note,
             count: 0,
+            round: 0,
             custom: true,
           };
           state.tasbih.items.push(newItem);
@@ -4628,6 +4651,8 @@ function init() {
   els.dhikrNote = $('#dhikr-note');
   els.dhikrChips = $('#dhikr-chips');
   els.tasbihStage = $('#tasbih-stage');
+  els.dhikrRoundNow = $('#dhikr-round-now');
+  els.dhikrRoundDone = $('#dhikr-round-done');
   els.adhkarList = $('#adhkar-list');
   els.adhkarProgress = $('#adhkar-progress');
   els.adhkarNote = $('#adhkar-note');
