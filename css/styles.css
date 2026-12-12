@@ -2515,7 +2515,8 @@ html[data-theme="light"] .theme-option { background: rgba(255, 255, 255, 0.65); 
 .reader.mushaf-mode .reader-scroll { padding-bottom: 0; }
 /* حشوة ثابتة: صفحة المصحف تملأ الشاشة من أعلى وأسفل ولا يتغيّر حجمها بظهور الشريط */
 .reader.mushaf-mode .reader-paper {
-  padding: calc(var(--safe-top) + 2px) 4px calc(var(--safe-bottom) + 2px);
+  /* الصفحة تبدأ من أعلى الشاشة إلى أسفلها، والشريط العلوي يظهر فوق النص لا يدفعه */
+  padding: var(--safe-top) 3px var(--safe-bottom);
   min-height: 100%;
   display: flex;
   flex-direction: column;
@@ -2543,6 +2544,11 @@ html[data-theme="light"] .theme-option { background: rgba(255, 255, 255, 0.65); 
 .mushaf-body {
   display: flow-root;
   width: 100%;
+  /* نفس خصائص الخط في وضعي التقليب والتمرير المتصل */
+  text-align: justify;
+  text-align-last: center;
+  word-spacing: 0.02em;
+  font-kerning: normal;
 }
 
 /* إطار الصفحة ثابت المقاس، والنص الزائد يُمرَّر داخل الصفحة نفسها */
@@ -2588,13 +2594,13 @@ html[data-theme="light"] .theme-option { background: rgba(255, 255, 255, 0.65); 
   position: relative;
   max-width: 680px;
   margin: 0 auto;
-  padding: 0 12px calc(var(--safe-bottom) + 26px);
+  padding: 0 8px calc(var(--safe-bottom) + 20px);
 }
-/* مساحة ثابتة أعلى الصفحات أسفل الشريط العلوي */
+/* هامش صغير أعلى الصفحات فقط، والشريط العلوي يمر فوق النص عند ظهوره */
 .mushaf-flow-track::before {
   content: "";
   display: block;
-  height: calc(var(--safe-top) + 64px);
+  height: calc(var(--safe-top) + 6px);
 }
 .mushaf-flow .mushaf-page {
   height: auto;
@@ -2736,7 +2742,10 @@ html.quran-bold #reader-heading {
   letter-spacing: 0.04em;
 }
 .mushaf-page {
+  /* الخط العثماني نفسه في وضعي التقليب والتمرير المتصل */
+  font-family: "Amiri Quran", serif;
   font-size: var(--quran-size);
+  font-kerning: normal;
   text-rendering: optimizeLegibility;
 }
 .mushaf-page .ayah {

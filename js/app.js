@@ -139,6 +139,7 @@ const state = {
       : 'current',
     flow: store.get('readerFlow') === 'scroll' ? 'scroll' : 'page',
     baseSize: 0,
+    baseLine: 2.0,
     flowBuilt: false,
     controlsHidden: false,
     hudTimer: null,
@@ -259,6 +260,7 @@ function applyAppFont(scale, { silent = false } = {}) {
   if (els.reader && els.reader.classList.contains('open')) {
     if (state.reader.flow === 'scroll' && els.reader.classList.contains('flow-mode')) {
       applyFlowFont();
+      scrollFlowTo(state.reader.page || 1);
       requestAnimationFrame(() => scrollFlowTo(state.reader.page || 1));
     } else {
       fitMushafPages();
@@ -279,6 +281,7 @@ function applyQuranBold(on, { silent = true } = {}) {
   if (els.reader && els.reader.classList.contains('open') && state.reader.mushaf) {
     if (state.reader.flow === 'scroll' && els.reader.classList.contains('flow-mode')) {
       applyFlowFont();
+      scrollFlowTo(state.reader.page || 1);
       requestAnimationFrame(() => scrollFlowTo(state.reader.page || 1));
     } else {
       fitMushafPages();
@@ -1291,8 +1294,13 @@ function setReaderMushaf(on) {
   if (!els.reader.classList.contains('open')) return;
   if (state.reader.mushaf && state.quranMeta) {
     const p = pageOfAyah(state.reader.surah, state.reader.ayah);
-    if (state.reader.flow === 'scroll') enterFlow(p, { s: state.reader.surah, a: state.reader.ayah });
-    else renderMushafPage(p, { s: state.reader.surah, a: state.reader.ayah });
+    if (state.reader.flow === 'scroll') {
+      if (!state.reader.baseSize) {
+        els.reader.classList.remove('flow-mode');
+        renderMushafPage(p, { s: state.reader.surah, a: state.reader.ayah }, { silentHud: true });
+      }
+      enterFlow(p, { s: state.reader.surah, a: state.reader.ayah });
+    } else renderMushafPage(p, { s: state.reader.surah, a: state.reader.ayah });
     history.replaceState(null, '', `#p${p}`);
   } else {
     els.reader.classList.remove('flow-mode');
@@ -1443,12 +1451,10 @@ function fitMushafPage(pageEl) {
     scroll.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - playerH - 2
   );
   if (!(frameH > 120)) return;
-  const margin = 10;
-  // مساحة الشريط العلوي محجوزة دائمًا حتى لا يتغيّر حجم الصفحة أو موضع النص عند إخفاء الشريط
-  const barEl = $('.reader-bar');
-  const barH = barEl ? barEl.offsetHeight : 0;
-  const topPad = barH ? barH + margin : margin;
-  const availText = Math.max(60, frameH - topPad - margin - 6);
+  const margin = 5;
+  // الشريط العلوي أصبح يظهر ويختفي فوق نص الصفحة، فلا نحجز مساحته.
+  // هكذا يمتد النص من أعلى الشاشة إلى أسفلها دون أن يتغيّر حجم الصفحة عند ظهور الشريط.
+  const availText = Math.max(60, frameH - margin * 2 - 4);
 
   // نقيس ارتفاع النص قبل تثبيت ارتفاع الصفحة
   pageEl.style.height = '';
@@ -1480,7 +1486,6 @@ function fitMushafPage(pageEl) {
       }
     }
   }
-  if (+pageEl.dataset.page === state.reader.page) state.reader.baseSize = fill;
   // مفتاح حجم الخط يكبّر/يصغّر النص فوق الملء التلقائي (حتى ١٦٠٪)، ويتيح التمرير داخل الصفحة عند الحاجة
   const zoom = clamp((state.appFont || 100) / 100, 0.9, 1.6);
   applySize(clamp(fill * zoom, 8, 76));
@@ -1502,9 +1507,25 @@ function fitMushafPage(pageEl) {
     }
   }
   pageEl.style.setProperty('--mushaf-line', line.toFixed(3));
-  pageEl.style.paddingTop = topPad + 'px';
+  pageEl.style.paddingTop = margin + 'px';
   pageEl.style.paddingBottom = margin + 'px';
   pageEl.style.height = frameH + 'px';
+  // رقم الآية داخل السطر قد يكون أطول من السطر نفسه، فنقلّل الخط نصف نقطة عند الحاجة
+  // حتى لا يُقصّ آخر سطر بعد تثبيت إطار الصفحة.
+  let finalSize = clamp(fill * zoom, 8, 76);
+  let guard = 0;
+  // عند تكبير المستخدم فوق ١٠٠٪ يُسمح بالتمرير داخل الصفحة، فلا نقلّل الخط.
+  if (zoom <= 1.001) {
+    while (body.scrollHeight > body.clientHeight && finalSize > 9 && guard++ < 40) {
+      finalSize = Math.max(9, finalSize - 0.5);
+      applySize(finalSize);
+      void body.offsetHeight;
+    }
+  }
+  if (+pageEl.dataset.page === state.reader.page) {
+    state.reader.baseSize = finalSize / zoom;
+    state.reader.baseLine = line;
+  }
   pageEl.scrollTop = 0;
   body.scrollTop = 0;
 }
@@ -1527,6 +1548,11 @@ function applyFlowFont() {
   const base = Math.max(state.reader.baseSize || 0, 18);
   const px = clamp(base * zoom, 8, 76);
   els.flow.style.setProperty('--quran-size', px.toFixed(1) + 'px');
+  // نفس تباعد الأسطر المستخدم في وضع تقليب الصفحات ليكون شكل الخط متطابقًا تمامًا
+  const cur = $('#mushaf-slot-curr .mushaf-page');
+  const line = cur ? (getComputedStyle(cur).getPropertyValue('--mushaf-line') || '').trim() : '';
+  const saved = state.reader.baseLine ? String(state.reader.baseLine) : '';
+  els.flow.style.setProperty('--mushaf-line', line || saved || '2.15');
 }
 
 function buildFlowPages() {
@@ -1548,15 +1574,19 @@ function flowPageEl(p) {
 }
 
 function flowBarOffset() {
-  const bar = $('.reader-bar');
-  return (bar ? bar.offsetHeight : 0) + 12;
+  // الشريط العلوي يمر فوق الصفحات، فنحجز فقط المنطقة الآمنة أعلى الشاشة (نتوء الهاتف) وهامشًا صغيرًا
+  let safe = 0;
+  try {
+    safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) || 0;
+  } catch (e) {}
+  return safe + 6;
 }
 
 function scrollFlowTo(p, { smooth = false } = {}) {
   const el = flowPageEl(p);
   if (!el || !els.flow) return;
-  const delta = el.getBoundingClientRect().top - els.flow.getBoundingClientRect().top;
-  const top = Math.max(0, els.flow.scrollTop + delta - flowBarOffset());
+  // offsetTop لا يتأثر بموضع التمرير الحالي، فهو أدق عند تبديل الأوضاع
+  const top = Math.max(0, el.offsetTop - flowBarOffset());
   try {
     els.flow.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
   } catch (e) {
@@ -1622,15 +1652,14 @@ function enterFlow(p, anchor) {
   syncReaderToPage(target);
   const anchorPage = anchor && anchor.s ? pageOfAyah(anchor.s, anchor.a) : 0;
   const goAnchor = anchorPage && anchorPage !== target;
+  const targetPage = goAnchor ? anchorPage : target;
+  // نضبط الموضع فورًا (ثم نعيده بعد استقرار التنسيق) حتى لا يبقى التمرير على صفحة قديمة
+  scrollFlowTo(targetPage);
+  if (goAnchor) syncReaderToPage(anchorPage, { anchor });
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      if (goAnchor) {
-        scrollFlowTo(anchorPage);
-        syncReaderToPage(anchorPage, { anchor });
-      } else {
-        scrollFlowTo(target);
-        if (anchor && anchor.s) syncReaderToPage(target, { anchor });
-      }
+      scrollFlowTo(targetPage);
+      if (!goAnchor && anchor && anchor.s) syncReaderToPage(target, { anchor });
     });
   });
 }
